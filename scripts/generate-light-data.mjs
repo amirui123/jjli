@@ -26,6 +26,10 @@ const { ALL_BRAND_DESIGNS_MANIFEST } = await loadModule("src/data/skillsManifest
 const { ALL_SOUND_RECIPES_MANIFEST } = await loadModule("src/data/soundsManifest.ts");
 const { PERSIAN_FONT_CATALOG } = await loadModule("src/data/persianFontsCatalog.ts");
 const { REGISTRY_FILES } = await loadModule("src/data/registryFiles.ts");
+const { SHADERS } = await loadModule("src/engines/shaderLab.ts");
+const { DESIGN_LAB_TOTAL_FILES, DESIGN_LAB_PILLARS } = await loadModule(
+  "src/data/designLabManifest.ts"
+);
 
 /* کتابخانه طراحی‌شده روی ۲۰۰ رسیپی قدیمی سوار می‌شود؛ شمارنده باید جمعشان باشد */
 const DESIGNED_SOUND_COUNT = (
@@ -49,6 +53,9 @@ export const TOOLKIT_STATS = {
   brands: ${ALL_BRAND_DESIGNS_MANIFEST.length},
   sounds: ${TOTAL_SOUNDS},
   fonts: ${PERSIAN_FONT_CATALOG.length},
+  shaders: ${SHADERS.length},
+  designLabFiles: ${DESIGN_LAB_TOTAL_FILES},
+  designLabPillars: ${DESIGN_LAB_PILLARS.length},
   banks: 18,
   components: ${sourceTotal},
   componentFiles: ${fileTotal},

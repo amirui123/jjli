@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Volume2 } from "lucide-react";
 import { soundEngine } from "../engines/soundEngine";
 import { publicUrl } from "../lib/base";
 import { useAppSettings } from "../lib/store";
@@ -9,14 +8,12 @@ import { cn } from "../ui/kit";
 /* ---------------------------------------------------------------- constants */
 
 /**
- * Six-act cinema timeline (8.9s). Desktop adds a deliberate chaos → alignment → word sequence:
- * - [0.00 .. 0.31]: Beam sweep, rebound and Persian Girih astrolabe
- * - [0.31 .. 0.37]: Seven color-coded shards scatter from the center bar
- * - [0.37 .. 0.44]: Shards softly reassemble into their precise line positions
- * - [0.44 .. 0.53]: Each aligned shard arcs to its measured word slot
- * - [0.53 .. 0.84]: Words resolve right-to-left into the complete Persian sentence
- * - [0.84 .. 1.00]: Restrained prism finish and portal transition
- * Mobile keeps its existing shorter fracture and flight choreography.
+ * Six-act cinema timeline (8.9s):
+ * - [0.00 .. 0.31]: Beam sweep, rebound and Persian Girih astrolabe locking into the center bar
+ * - [0.31 .. 0.39/0.40]: Six laser sparks fracture the horizontal bar in place into seven luminous pieces
+ * - [0.39/0.40 .. 0.46/0.53]: Each glowing piece glides along a gentle arc to its measured word slot
+ * - [0.46/0.53 .. 0.80/0.84]: Words resolve right-to-left into the complete Persian sentence
+ * - [0.80/0.84 .. 1.00]: Cosmic prism wave, calligraphic crown sweep, and curved portal aperture
  */
 const TOTAL_MS = 8900;
 const PORTAL_EXIT_MS = 1550;
@@ -29,27 +26,6 @@ const PRISM_START_MOBILE = 0.8;
 
 /** The 6 X-coordinates along the solid center bar (x = 780..220) where the 6 fracture cuts happen */
 const CUT_POINTS_X = [700, 620, 540, 460, 380, 300];
-
-/** Stable per-shard scatter vectors; deterministic so every replay lands identically. */
-const DESKTOP_SHARD_CHAOS = [
-  { x: 112, y: -82, angle: 34, scale: 0.74 },
-  { x: -74, y: 96, angle: -29, scale: 0.62 },
-  { x: 128, y: 58, angle: 41, scale: 0.82 },
-  { x: -136, y: -64, angle: -38, scale: 0.68 },
-  { x: 82, y: 104, angle: 31, scale: 0.76 },
-  { x: -108, y: 72, angle: -34, scale: 0.64 },
-  { x: 118, y: -94, angle: 37, scale: 0.8 },
-] as const;
-
-const DESKTOP_SHARD_COLORS = [
-  "#38BDF8",
-  "#F5B841",
-  "#FFFBEB",
-  "#38BDF8",
-  "#F5B841",
-  "#FFFBEB",
-  "#38BDF8",
-] as const;
 
 interface WordSpec {
   id: number;
@@ -486,9 +462,10 @@ const LineToWordsStage: React.FC<LineToWordsStageProps> = ({
   const headPoint = samples[Math.min(totalPts, headIdx)] ?? { x: 780, y: 210 };
 
   /**
-   * ACT 2: SACRED PERSIAN ASTROLABE / GIRIH MANDALA RING (progress 0.17 -> 0.34)
+   * ACT 2: SACRED PERSIAN ASTROLABE / GIRIH MANDALA RING (progress 0.17 -> 0.31)
+   * Resolves cleanly right as the beam locks into the center bar and fractures.
    */
-  const astrolabeRaw = Math.min(1, Math.max(0, (progress - 0.17) / 0.16));
+  const astrolabeRaw = Math.min(1, Math.max(0, (progress - 0.17) / 0.14));
   const astrolabeOpacity =
     astrolabeRaw <= 0 || astrolabeRaw >= 1 ? 0 : Math.sin(astrolabeRaw * Math.PI);
   const astrolabeScale =
@@ -496,23 +473,16 @@ const LineToWordsStage: React.FC<LineToWordsStageProps> = ({
   const astrolabeRot = astrolabeRaw * 120;
 
   /**
-   * Desktop ACT 3: scatter (0.31..0.37), gather (0.37..0.44), then fly (0.44..0.53).
-   * Mobile deliberately retains the original fracture (0.31..0.39) and flight (0.39..0.46).
+   * ACT 3A & 3B: Piece-by-piece fracture in place (0.31 -> 0.39/0.40), then arced flight to slots
+   * (0.39 -> 0.46 mobile, staggered 0.40 -> 0.53 desktop).
    */
-  const fractureRaw = Math.min(1, Math.max(0, (progress - 0.31) / (isMobile ? 0.08 : 0.06)));
+  const fractureDuration = isMobile ? 0.08 : 0.09;
+  const fractureRaw = Math.min(1, Math.max(0, (progress - 0.31) / fractureDuration));
   const fractureEased = 1 - Math.pow(1 - fractureRaw, 3.2);
-  const alignRaw = isMobile ? 1 : Math.min(1, Math.max(0, (progress - 0.37) / 0.07));
-  const alignEased = alignRaw * alignRaw * (3 - 2 * alignRaw);
 
-  const travelStart = isMobile ? 0.39 : 0.44;
-  const travelDuration = isMobile ? 0.07 : 0.09;
-  const travelRaw = Math.min(1, Math.max(0, (progress - travelStart) / travelDuration));
-  const travelEased =
-    travelRaw <= 0
-      ? 0
-      : travelRaw < 0.5
-        ? 4 * Math.pow(travelRaw, 3)
-        : 1 - Math.pow(-2 * travelRaw + 2, 3) / 2;
+  const travelStart = isMobile ? 0.39 : 0.4;
+  const travelDuration = isMobile ? 0.07 : 0.094;
+  const desktopFlightStagger = isMobile ? 0 : 0.006;
 
   const wordsStart = isMobile ? WORDS_START_MOBILE : WORDS_START_DESKTOP;
   const wordStagger = isMobile ? WORD_STAGGER_MOBILE : WORD_STAGGER_DESKTOP;
@@ -559,7 +529,14 @@ const LineToWordsStage: React.FC<LineToWordsStageProps> = ({
             </radialGradient>
 
             {!isMobile && (
-              <filter id="beam-glow" x="-30%" y="-30%" width="160%" height="160%">
+              <filter
+                id="beam-glow"
+                filterUnits="userSpaceOnUse"
+                x="-160"
+                y="-120"
+                width="1320"
+                height="660"
+              >
                 <feGaussianBlur stdDeviation="4.5" result="blur" />
                 <feMerge>
                   <feMergeNode in="blur" />
@@ -660,18 +637,19 @@ const LineToWordsStage: React.FC<LineToWordsStageProps> = ({
             </g>
           )}
 
-          {/* Six laser cuts ignite the seven color-coded shards. */}
-          {progress >= 0.31 && progress <= (isMobile ? 0.39 : 0.37) && (
+          {/* Laser cut sparks slice the horizontal bar into seven pieces. */}
+          {progress >= 0.31 && progress <= (isMobile ? 0.39 : 0.365) && (
             <g filter={svgFilter}>
               {CUT_POINTS_X.map((cutX, cIdx) => {
-                const cutDuration = isMobile ? 0.075 : 0.06;
+                const cutDuration = isMobile ? 0.075 : 0.055;
                 const sparkP = Math.min(1, Math.max(0, (progress - 0.31) / cutDuration));
                 const sparkOpacity = Math.sin(sparkP * Math.PI);
-                const halfSlash = (14 + sparkP * 34) * strokeBoost;
+                const halfSlash = isMobile ? (14 + sparkP * 34) * strokeBoost : 7 + sparkP * 16;
+                const cutTilt = isMobile ? 0 : -14;
                 return (
                   <g
                     key={cIdx}
-                    transform={`translate(${cutX}, 210)`}
+                    transform={`translate(${cutX}, 210) rotate(${cutTilt})`}
                     style={{ opacity: sparkOpacity }}
                   >
                     <line
@@ -695,87 +673,83 @@ const LineToWordsStage: React.FC<LineToWordsStageProps> = ({
             </g>
           )}
 
-          {/* ACTS 3 & 4:
-              Desktop: seven colored shards scatter, re-align into the bar, arc to word slots, then become words.
-              Mobile: preserve the original fracture → word-flight timing and layout. */}
-          {progress >= 0.31 &&
-            WORDS.map((w, idx) => {
-              const slot = measuredSlots?.[idx] ?? {
-                cx: isMobile ? w.fallbackXMobile : w.fallbackX,
-                cy: isMobile ? w.fallbackYMobile : 210,
-                width: w.fallbackW,
-              };
-              const wordStart = wordsStart + idx * wordStagger;
-              const morphDuration = isMobile ? 0.048 : 0.055;
-              const solidifyP = Math.min(1, Math.max(0, (progress - wordStart) / morphDuration));
-              const shardOpacity = solidifyP >= 1 ? 0 : 1 - Math.pow(solidifyP, 1.5);
-              if (shardOpacity <= 0.01) return null;
+          {/* ACTS 3 & 4: Seven luminous pieces fracture in place along the bar, arc to measured word slots, then morph into words. */}
+          {progress >= 0.31 && (
+            <g filter={svgFilter}>
+              {WORDS.map((w, idx) => {
+                const slot = measuredSlots?.[idx] ?? {
+                  cx: isMobile ? w.fallbackXMobile : w.fallbackX,
+                  cy: isMobile ? w.fallbackYMobile : 210,
+                  width: w.fallbackW,
+                };
+                const wordStart = wordsStart + idx * wordStagger;
+                const morphDuration = isMobile ? 0.048 : 0.055;
+                const solidifyP = Math.min(1, Math.max(0, (progress - wordStart) / morphDuration));
+                const shardOpacity = solidifyP >= 1 ? 0 : 1 - Math.pow(solidifyP, 1.5);
+                if (shardOpacity <= 0.01) return null;
 
-              const chaos = DESKTOP_SHARD_CHAOS[idx] ?? DESKTOP_SHARD_CHAOS[0];
-              const scatteredX = w.barCenterX + chaos.x * fractureEased;
-              const scatteredY = 210 + chaos.y * fractureEased;
-              const scatteredAngle = chaos.angle * fractureEased;
-              const scatteredWidth = (80 - 12 * fractureEased) * chaos.scale;
-              const alignedX = scatteredX + (w.barCenterX - scatteredX) * alignEased;
-              const alignedY = scatteredY + (210 - scatteredY) * alignEased;
-              const alignedAngle = scatteredAngle * (1 - alignEased);
-              const alignedWidth = scatteredWidth + (80 - scatteredWidth) * alignEased;
+                const pieceTravelStart = travelStart + idx * desktopFlightStagger;
+                const pieceTravelRaw = Math.min(
+                  1,
+                  Math.max(0, (progress - pieceTravelStart) / travelDuration)
+                );
+                const pieceTravelEased =
+                  pieceTravelRaw <= 0
+                    ? 0
+                    : pieceTravelRaw < 0.5
+                      ? 4 * Math.pow(pieceTravelRaw, 3)
+                      : 1 - Math.pow(-2 * pieceTravelRaw + 2, 3) / 2;
 
-              // Keep the established mobile motion; desktop gets the new chaos → magnetic alignment beat.
-              const mobileSpreadX = (w.barCenterX - 500) * 1.18 + 500;
-              const mobileX = w.barCenterX + (mobileSpreadX - w.barCenterX) * fractureEased;
-              const mobileY = 210 + w.recoilY * strokeBoost * fractureEased;
-              const mobileAngle = w.recoilAngle * fractureEased;
-              const mobileWidth = 80 - 26 * fractureEased;
-              const startX = isMobile ? mobileX : alignedX;
-              const startY = isMobile ? mobileY : alignedY;
-              const startAngle = isMobile ? mobileAngle : alignedAngle;
-              const startWidth = isMobile ? mobileWidth : alignedWidth;
+                const spreadFromCenter = (w.barCenterX - 500) * (isMobile ? 1.18 : 1.24) + 500;
+                const fracturedX = w.barCenterX + (spreadFromCenter - w.barCenterX) * fractureEased;
+                const fracturedY =
+                  210 + w.recoilY * (isMobile ? strokeBoost : 1.15) * fractureEased;
+                const fracturedAngle = w.recoilAngle * (isMobile ? 1 : 0.85) * fractureEased;
+                const fracturedWidth = 80 - (isMobile ? 26 : 16) * fractureEased;
 
-              const currX = startX + (slot.cx - startX) * travelEased;
-              const flightArcY =
-                Math.sin(travelEased * Math.PI) * (idx % 2 === 0 ? -32 : 32) * strokeBoost;
-              const currY = startY + (slot.cy - startY) * travelEased + flightArcY;
-              const currAngle = startAngle * (1 - travelEased);
-              const currWidth =
-                (startWidth + (slot.width - startWidth) * travelEased) * (1 - solidifyP * 0.65);
-              const halfLen = currWidth * 0.5;
-              const strokeW = (3.8 + solidifyP * 3.5) * strokeBoost;
-              const shardColor = isMobile
-                ? w.gold || solidifyP > 0.05
-                  ? "#F5B841"
-                  : "#FFFBEB"
-                : (DESKTOP_SHARD_COLORS[idx] ?? "#F5B841");
+                const currX = fracturedX + (slot.cx - fracturedX) * pieceTravelEased;
+                const arcAmp = isMobile ? 32 * strokeBoost : 42;
+                const flightArcY =
+                  Math.sin(pieceTravelEased * Math.PI) * (idx % 2 === 0 ? -arcAmp : arcAmp);
+                const currY = fracturedY + (slot.cy - fracturedY) * pieceTravelEased + flightArcY;
+                const currAngle = fracturedAngle * (1 - pieceTravelEased);
+                const currWidth =
+                  (fracturedWidth + (slot.width - fracturedWidth) * pieceTravelEased) *
+                  (1 - solidifyP * 0.65);
+                const halfLen = currWidth * 0.5;
+                const strokeW = (3.8 + solidifyP * 3.5) * strokeBoost;
+                const shardColor = w.gold || solidifyP > 0.05 ? "#F5B841" : "#FFFBEB";
 
-              return (
-                <g
-                  key={w.id}
-                  transform={`translate(${currX.toFixed(1)}, ${currY.toFixed(1)}) rotate(${currAngle.toFixed(1)})`}
-                  style={{ opacity: shardOpacity }}
-                  filter={svgFilter}
-                >
-                  <line
-                    x1={(-halfLen).toFixed(1)}
-                    y1="0"
-                    x2={halfLen.toFixed(1)}
-                    y2="0"
-                    stroke={shardColor}
-                    strokeOpacity={isMobile ? 0.42 : 0.3}
-                    strokeWidth={strokeW + 5.5 * strokeBoost}
-                    strokeLinecap="round"
-                  />
-                  <line
-                    x1={(-halfLen).toFixed(1)}
-                    y1="0"
-                    x2={halfLen.toFixed(1)}
-                    y2="0"
-                    stroke={shardColor}
-                    strokeWidth={strokeW}
-                    strokeLinecap="round"
-                  />
-                </g>
-              );
-            })}
+                return (
+                  <g
+                    key={w.id}
+                    transform={`translate(${currX.toFixed(1)}, ${currY.toFixed(1)}) rotate(${currAngle.toFixed(1)})`}
+                    style={{ opacity: shardOpacity }}
+                  >
+                    <line
+                      x1={(-halfLen).toFixed(1)}
+                      y1="0"
+                      x2={halfLen.toFixed(1)}
+                      y2="0"
+                      stroke={shardColor}
+                      strokeOpacity={isMobile ? 0.42 : 0.38}
+                      strokeWidth={strokeW + 5.5 * strokeBoost}
+                      strokeLinecap="round"
+                    />
+                    <line
+                      x1={(-halfLen).toFixed(1)}
+                      y1="0"
+                      x2={halfLen.toFixed(1)}
+                      y2="0"
+                      stroke={shardColor}
+                      strokeWidth={strokeW}
+                      strokeLinecap="round"
+                    />
+                  </g>
+                );
+              })}
+            </g>
+          )}
 
           {/* ACT 5: POST-WORD COSMIC PRISM WAVE, VOLUMETRIC RAYS & CALLIGRAPHIC CROWN RIBBON */}
           {prismBell > 0.01 && (
@@ -794,16 +768,17 @@ const LineToWordsStage: React.FC<LineToWordsStageProps> = ({
                 ry={((isMobile ? 64 : 36) + prismRaw * (isMobile ? 120 : 82)).toFixed(1)}
                 fill="none"
                 stroke="url(#beam-turquoise)"
+                strokeOpacity={isMobile ? 1 : 0.55}
                 strokeWidth={(2.5 * strokeBoost * (1 - prismRaw * 0.5)).toFixed(2)}
                 strokeDasharray="18 10"
               />
 
               {/* Golden-Turquoise Calligraphic Crown Comet sweeping across the completed words */}
               <path
-                d={`M 880,${isMobile ? 338 : 262} Q 500,${(
-                  (isMobile ? 372 : 292) -
+                d={`M 880,${isMobile ? 338 : 294} Q 500,${(
+                  (isMobile ? 372 : 326) -
                   Math.sin(prismRaw * Math.PI) * 34
-                ).toFixed(1)} 120,${isMobile ? 338 : 262}`}
+                ).toFixed(1)} 120,${isMobile ? 338 : 294}`}
                 fill="none"
                 stroke="url(#beam-gold)"
                 strokeWidth={(3.0 * strokeBoost).toFixed(2)}
@@ -811,13 +786,13 @@ const LineToWordsStage: React.FC<LineToWordsStageProps> = ({
               />
               <circle
                 cx={crownSweepX}
-                cy={isMobile ? 348 : 272}
+                cy={isMobile ? 348 : 304}
                 r={6.0 * strokeBoost}
                 fill="#FFFBEB"
               />
               <circle
                 cx={crownSweepX}
-                cy={isMobile ? 348 : 272}
+                cy={isMobile ? 348 : 304}
                 r={16 * strokeBoost}
                 fill="rgba(245, 184, 65, 0.45)"
               />
@@ -830,7 +805,7 @@ const LineToWordsStage: React.FC<LineToWordsStageProps> = ({
             On Desktop (>=640px): Single Cinema-Scope Line */}
         <div
           dir="rtl"
-          className="relative z-10 flex w-full flex-wrap items-center justify-center gap-x-2.5 gap-y-0 px-2 text-center sm:gap-x-5 sm:gap-y-2 sm:px-4"
+          className="relative z-10 flex w-full flex-wrap items-center justify-center gap-x-2.5 gap-y-0 px-2 text-center sm:flex-nowrap sm:gap-x-3.5 sm:gap-y-2 sm:px-4 md:gap-x-5"
         >
           {WORDS.map((w, idx) => {
             const wordStart = wordsStart + idx * wordStagger;
@@ -841,7 +816,7 @@ const LineToWordsStage: React.FC<LineToWordsStageProps> = ({
                 ? 0
                 : solidifyP >= 1
                   ? 1
-                  : 1 - Math.pow(1 - solidifyP, 3) + Math.sin(solidifyP * Math.PI) * 0.07;
+                  : 1 - Math.pow(1 - solidifyP, 3) + Math.sin(solidifyP * Math.PI) * 0.05;
 
             const wordWavePhase = Math.max(0, Math.min(1, (prismRaw - idx * 0.08) / 0.45));
             const prismLiftY = Math.sin(wordWavePhase * Math.PI) * (isMobile ? -7 : -10);
@@ -854,8 +829,9 @@ const LineToWordsStage: React.FC<LineToWordsStageProps> = ({
             const splitOpacity = Math.max(0, 1 - splitEase * 1.35);
 
             const blurPx =
-              (1 - Math.min(1, solidifyP * 1.6)) * (isMobile ? 4 : 8) +
+              (1 - Math.min(1, solidifyP * 1.6)) * (isMobile ? 4 : 5) +
               splitEase * (isMobile ? 6 : 12);
+            const startScale = isMobile ? 0.55 : 0.86;
 
             return (
               <React.Fragment key={w.id}>
@@ -863,15 +839,17 @@ const LineToWordsStage: React.FC<LineToWordsStageProps> = ({
                   ref={(el) => {
                     wordRefs.current[idx] = el;
                   }}
-                  className="relative inline-flex items-center justify-center px-1 py-1 text-[clamp(36px,10.4vw,52px)] leading-[1.68] will-change-[transform,opacity] sm:px-1.5 sm:py-4 sm:text-[70px] sm:leading-[2.05] md:text-[80px]"
+                  className="relative inline-flex shrink-0 items-center justify-center px-1 py-1 text-[clamp(36px,10.4vw,52px)] leading-[1.68] will-change-[transform,opacity] sm:px-1.5 sm:py-4 sm:text-[clamp(42px,6.1vw,80px)] sm:leading-[2.05]"
                   style={{
                     fontFamily: "'IranNastaliq', 'GulzarNastaliq', serif",
                     opacity: Math.min(1, solidifyP * 1.6) * splitOpacity,
                     transform: `translate3d(${splitOffsetX.toFixed(1)}px, ${(
-                      (1 - Math.min(1, eased)) * (isMobile ? 12 : 16) +
+                      (1 - Math.min(1, eased)) * (isMobile ? 12 : 10) +
                       prismLiftY +
                       splitOffsetY
-                    ).toFixed(1)}px, 0) scale(${((0.55 + 0.45 * eased) * splitScale).toFixed(3)})`,
+                    ).toFixed(
+                      1
+                    )}px, 0) scale(${((startScale + (1 - startScale) * eased) * splitScale).toFixed(3)})`,
                     filter: blurPx > 0.25 ? `blur(${blurPx.toFixed(1)}px)` : undefined,
                   }}
                 >
@@ -951,8 +929,9 @@ const IntroFilm: React.FC<IntroFilmProps> = ({ onClose }) => {
     const start = performance.now();
     const appRoot = document.getElementById("root");
 
-    const tick = (now: number) => {
-      const p = Math.min(1, (now - start) / PORTAL_EXIT_MS);
+    const tick = () => {
+      const now = performance.now();
+      const p = Math.min(1, Math.max(0, (now - start) / PORTAL_EXIT_MS));
       setExitProgress(p);
 
       if (appRoot) {
@@ -989,11 +968,11 @@ const IntroFilm: React.FC<IntroFilmProps> = ({ onClose }) => {
     };
   }, [exiting, onClose]);
 
-  const handleIgnite = useCallback(async () => {
+  const handleIgnite = useCallback(() => {
     if (ignited) return;
     soundEngine.enabled = true;
     update({ sound: true });
-    await soundEngine.unlock();
+    void soundEngine.unlock();
     firedCuesRef.current.clear();
     firedCuesRef.current.add("sweep");
     soundEngine.playLineMorphCue("sweep");
@@ -1044,14 +1023,15 @@ const IntroFilm: React.FC<IntroFilmProps> = ({ onClose }) => {
     if (!ignited || exiting) return;
     if (reduced) {
       setProgress(1);
-      startPortalExit();
+      onClose("finish");
       return;
     }
     let raf = 0;
     let last = performance.now();
 
-    const tick = (now: number) => {
-      const dt = Math.min(64, now - last);
+    const tick = () => {
+      const now = performance.now();
+      const dt = Math.min(64, Math.max(0, now - last));
       last = now;
       setProgress((prev) => {
         const next = Math.min(1, prev + dt / TOTAL_MS);
@@ -1065,7 +1045,7 @@ const IntroFilm: React.FC<IntroFilmProps> = ({ onClose }) => {
 
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [exiting, ignited, reduced, startPortalExit]);
+  }, [exiting, ignited, onClose, reduced, startPortalExit]);
 
   // Curved Diamond-Lens Center Split Geometry
   const seamIgnite = Math.min(1, Math.max(0, exitProgress / 0.22));
@@ -1156,7 +1136,14 @@ const IntroFilm: React.FC<IntroFilmProps> = ({ onClose }) => {
           </linearGradient>
 
           {!isMobile && (
-            <filter id="portal-lip-glow" x="-20%" y="-20%" width="140%" height="140%">
+            <filter
+              id="portal-lip-glow"
+              filterUnits="userSpaceOnUse"
+              x="-120"
+              y="-120"
+              width="1240"
+              height="1240"
+            >
               <feGaussianBlur stdDeviation="8" result="blur" />
               <feMerge>
                 <feMergeNode in="blur" />
@@ -1248,29 +1235,9 @@ const IntroHost: React.FC = () => {
   }, []);
 
   return (
-    <>
-      <AnimatePresence>
-        {open && <IntroFilm key="intro-point-ignition" onClose={close} />}
-      </AnimatePresence>
-
-      {/* Floating Replay Trigger inside the site (compact & non-intrusive above the mobile dock) */}
-      {!open && !isAutomatedSmoke && (
-        <div className="fixed start-3 bottom-[74px] z-[70] sm:start-4 sm:bottom-5">
-          <button
-            type="button"
-            onClick={async () => {
-              soundEngine.enabled = true;
-              await soundEngine.unlock();
-              setOpen(true);
-            }}
-            className="group inline-flex items-center gap-1.5 rounded-full border border-white/[0.1] bg-[#0A0C12]/90 px-2.5 py-1.5 text-[10.5px] font-medium text-[#F5F2EB] shadow-[0_12px_32px_-8px_rgba(0,0,0,0.85)] backdrop-blur-xl transition-all hover:border-[#F5B841]/50 hover:text-white active:scale-[0.97] sm:gap-2 sm:px-3.5 sm:py-2 sm:text-[11.5px]"
-          >
-            <Volume2 className="h-3 w-3 text-[#F5B841] sm:h-3.5 sm:w-3.5" />
-            <span>پخش مجدد موشن ورود</span>
-          </button>
-        </div>
-      )}
-    </>
+    <AnimatePresence>
+      {open && <IntroFilm key="intro-point-ignition" onClose={close} />}
+    </AnimatePresence>
   );
 };
 

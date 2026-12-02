@@ -1,16 +1,14 @@
 import { defineConfig, devices } from "@playwright/test";
+import fs from "node:fs";
 
 /**
  * Playwright runs against the *production* build, served by the project's own
  * zero-dependency static server, so what we test is what ships.
- *
- * Browser: this sandbox blocks Playwright's CDN, so instead of
- * `playwright install` we launch the Chromium extracted by `npm run tool:setup`
- * (also used by every other audit tool). Firefox and WebKit cannot be
- * downloaded here — `npm run test:e2e:all-browsers` documents how to run them
- * on a machine with network access.
  */
-const CHROME = process.env.CHROME_PATH || "/tmp/chromium";
+const WIN_CHROME = "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe";
+const CHROME =
+  process.env.CHROME_PATH ||
+  (process.platform === "win32" && fs.existsSync(WIN_CHROME) ? WIN_CHROME : "/tmp/chromium");
 const LIB_DIR = new URL("./.tooling/browser-libs", import.meta.url).pathname;
 
 /** The app's own escape hatch: a "jsdom" UA makes the entry sequence skip itself. */
@@ -22,7 +20,7 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: 1,
-  workers: process.env.CI ? 2 : 2,
+  workers: process.env.CI ? 2 : 1,
   timeout: 60_000,
   expect: { timeout: 10_000 },
   reporter: [
@@ -35,12 +33,10 @@ export default defineConfig({
     userAgent: UA,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
-    // CI installs Playwright-managed Chromium. Local audit runs may use the
-    // smaller custom browser extracted by `npm run tool:setup`.
     launchOptions: process.env.CI
       ? {}
       : {
-          executablePath: process.env.CHROME_PATH || CHROME,
+          executablePath: CHROME,
           args: [
             "--no-sandbox",
             "--disable-setuid-sandbox",
@@ -51,10 +47,13 @@ export default defineConfig({
             "--enable-unsafe-swiftshader",
             "--font-render-hinting=none",
           ],
-          env: {
-            ...process.env,
-            LD_LIBRARY_PATH: `${LIB_DIR}:${process.env.LD_LIBRARY_PATH ?? ""}`,
-          },
+          env:
+            process.platform === "win32"
+              ? process.env
+              : {
+                  ...process.env,
+                  LD_LIBRARY_PATH: `${LIB_DIR}:${process.env.LD_LIBRARY_PATH ?? ""}`,
+                },
         },
   },
   projects: [
@@ -68,8 +67,9 @@ export default defineConfig({
     { name: "chromium-mobile", use: { ...devices["Pixel 7"], userAgent: UA } },
   ],
   webServer: {
-    command: "PORT=4173 node scripts/serve-static.mjs",
+    command: "node scripts/serve-static.mjs",
     url: "http://127.0.0.1:4173",
+    env: { ...process.env, PORT: "4173" },
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,
   },

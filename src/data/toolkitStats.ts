@@ -3,20 +3,23 @@
  * Counters below are measured by walking the vendored toolkit.
  */
 export const TOOLKIT_STATS = {
-  skills: 179,
+  skills: 182,
   brands: 84,
-  sounds: 285,
+  sounds: 291,
   fonts: 93,
+  shaders: 26,
+  designLabFiles: 4054,
+  designLabPillars: 12,
   banks: 18,
-  components: 4199,
-  componentFiles: 4888,
-  tsxFiles: 4068,
+  components: 3160,
+  componentFiles: 3160,
+  tsxFiles: 3102,
   registries: [
     {
       "id": "animate-ui",
       "label": "Animate UI",
-      "total": 540,
-      "source": 373
+      "total": 332,
+      "source": 332
     },
     {
       "id": "cult-ui-registry",
@@ -27,19 +30,19 @@ export const TOOLKIT_STATS = {
     {
       "id": "effect-ui",
       "label": "Effect UI",
-      "total": 1081,
-      "source": 1081
+      "total": 931,
+      "source": 931
     },
     {
       "id": "eldora-ui",
       "label": "Eldora UI",
-      "total": 97,
-      "source": 97
+      "total": 79,
+      "source": 79
     },
     {
       "id": "fancy-components",
       "label": "Fancy",
-      "total": 149,
+      "total": 145,
       "source": 145
     },
     {
@@ -63,8 +66,8 @@ export const TOOLKIT_STATS = {
     {
       "id": "persian-blocks-and-calendar",
       "label": "بلوک‌های فارسی",
-      "total": 1030,
-      "source": 1030
+      "total": 553,
+      "source": 553
     },
     {
       "id": "react-bits-ts-tailwind",
@@ -75,8 +78,8 @@ export const TOOLKIT_STATS = {
     {
       "id": "smooth-ui",
       "label": "Smooth UI",
-      "total": 1175,
-      "source": 657
+      "total": 304,
+      "source": 304
     },
     {
       "id": "tailark-blocks",
@@ -86,3 +89,4 @@ export const TOOLKIT_STATS = {
     }
   ],
 } as const;
+

@@ -79,7 +79,7 @@ export const FONT_FILE_BY_FAMILY: Record<string, FontFileInfo> = {
     "file": "Hasti-Heavy.woff",
     "ext": "woff",
     "format": "woff",
-    "weight": "800"
+    "weight": "100 900"
   },
   "Peyda": {
     "url": "/fonts/02-special-and-display/PeydaWeb-Regular.woff",
@@ -661,6 +661,13 @@ export const FONT_FILE_BY_FAMILY: Record<string, FontFileInfo> = {
     "ext": "woff2",
     "format": "woff2",
     "weight": "600"
+  },
+  "Vazirmatn Numeric": {
+    "url": "/fonts/Vazirmatn-FD-Regular.woff2",
+    "file": "Vazirmatn-FD-Regular.woff2",
+    "ext": "woff2",
+    "format": "woff2",
+    "weight": "400"
   }
 };
 

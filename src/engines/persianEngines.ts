@@ -434,13 +434,6 @@ export function cleanupPersianText(raw: string): {
   return { cleaned: text, fixesCount };
 }
 
-/**
- * ZWNJ-Safe Persian Kinetic Word Splitter
- */
-export function splitPersianWordsSafe(text: string): string[] {
-  return text.trim().split(/\s+/).filter(Boolean);
-}
-
 export interface AuditIssue {
   id: string;
   severity: "critical" | "warning";

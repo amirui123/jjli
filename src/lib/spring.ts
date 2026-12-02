@@ -1,6 +1,7 @@
 /**
- * Real spring physics — numerically integrated (semi-implicit Euler).
- * Everything the Motion Studio shows or exports is derived from this.
+ * Real spring physics — 4th-order Runge-Kutta (RK4) integrator + analytical
+ * damped harmonic oscillator telemetry + exact cubic-bezier evaluation.
+ * Everything the Motion Studio visualizes or exports is derived from this.
  */
 
 export interface SpringParams {
@@ -9,17 +10,69 @@ export interface SpringParams {
   mass: number;
 }
 
+export type SpringRegime = "underdamped" | "critical" | "overdamped";
+
 export interface SpringAnalysis {
-  samples: number[]; // normalized position 0..1
-  duration: number; // seconds until settled
-  settleTime: number;
+  samples: number[]; // normalized position (typically 0..1 with optional overshoot)
+  duration: number; // seconds until settled (clamped >= 0.2 for CSS fallback)
+  settleTime: number; // seconds
+  settleTimeMs: number; // milliseconds
   overshoot: number; // % beyond target
-  dampingRatio: number;
+  dampingRatio: number; // zeta (ζ)
   naturalFreq: number; // Hz
   peakVelocity: number;
+  regime: SpringRegime;
+  regimeLabelFa: string;
 }
 
 const DT = 1 / 240;
+
+export const SPRING_SAMPLE_RATE = 60; // samples per second produced by simulateSpring()
+
+export function classifySpringRegime(zeta: number): {
+  regime: SpringRegime;
+  regimeLabelFa: string;
+} {
+  if (zeta < 0.96) {
+    return { regime: "underdamped", regimeLabelFa: "کشسان نوسانی" };
+  }
+  if (zeta <= 1.08) {
+    return { regime: "critical", regimeLabelFa: "ابریشمی بحرانی" };
+  }
+  return { regime: "overdamped", regimeLabelFa: "تند و تیز / میرا" };
+}
+
+/**
+ * Exact analytical solution of the damped harmonic oscillator starting at x(0)=0, v(0)=0
+ * toward target x=1. Used for precision verification and sub-step evaluation.
+ */
+export function evaluateAnalyticalSpring(
+  { stiffness, damping, mass }: SpringParams,
+  t: number
+): number {
+  if (t <= 0) return 0;
+  const k = Math.max(1, stiffness);
+  const c = Math.max(0, damping);
+  const m = Math.max(0.05, mass);
+  const omega0 = Math.sqrt(k / m);
+  const zeta = c / (2 * Math.sqrt(k * m));
+
+  if (zeta < 0.999) {
+    const omegaD = omega0 * Math.sqrt(1 - zeta * zeta);
+    const decay = Math.exp(-zeta * omega0 * t);
+    return 1 - decay * (Math.cos(omegaD * t) + ((zeta * omega0) / omegaD) * Math.sin(omegaD * t));
+  }
+  if (zeta <= 1.001) {
+    const decay = Math.exp(-omega0 * t);
+    return 1 - decay * (1 + omega0 * t);
+  }
+  const sq = Math.sqrt(zeta * zeta - 1);
+  const r1 = -omega0 * (zeta - sq);
+  const r2 = -omega0 * (zeta + sq);
+  const c1 = r2 / (r2 - r1);
+  const c2 = -r1 / (r2 - r1);
+  return 1 - (c1 * Math.exp(r1 * t) + c2 * Math.exp(r2 * t));
+}
 
 export function simulateSpring(
   { stiffness, damping, mass }: SpringParams,
@@ -30,6 +83,8 @@ export function simulateSpring(
   const c = Math.max(0, damping);
   const m = Math.max(0.05, mass);
 
+  const accel = (pos: number, vel: number) => (-k * (pos - 1) - c * vel) / m;
+
   let x = 0;
   let v = 0;
   const samples: number[] = [0];
@@ -37,12 +92,25 @@ export function simulateSpring(
   let overshoot = 0;
   let peakVelocity = 0;
   const steps = Math.floor(maxSeconds / DT);
-  const sampleEvery = 4; // 60 samples/sec
+  const sampleEvery = 4; // 240 / 4 = 60 samples/sec
 
   for (let i = 1; i <= steps; i++) {
-    const a = (-k * (x - 1) - c * v) / m;
-    v += a * DT;
-    x += v * DT;
+    // 4th-order Runge-Kutta (RK4) integration
+    const k1x = v;
+    const k1v = accel(x, v);
+
+    const k2x = v + 0.5 * DT * k1v;
+    const k2v = accel(x + 0.5 * DT * k1x, k2x);
+
+    const k3x = v + 0.5 * DT * k2v;
+    const k3v = accel(x + 0.5 * DT * k2x, k3x);
+
+    const k4x = v + DT * k3v;
+    const k4v = accel(x + DT * k3x, k4x);
+
+    x += (DT / 6) * (k1x + 2 * k2x + 2 * k3x + k4x);
+    v += (DT / 6) * (k1v + 2 * k2v + 2 * k3v + k4v);
+
     if (Math.abs(v) > peakVelocity) peakVelocity = Math.abs(v);
     if (x > 1) overshoot = Math.max(overshoot, x - 1);
     if (Math.abs(x - 1) > threshold || Math.abs(v) > threshold) {
@@ -53,21 +121,98 @@ export function simulateSpring(
 
   const omega0 = Math.sqrt(k / m);
   const zeta = c / (2 * Math.sqrt(k * m));
+  const { regime, regimeLabelFa } = classifySpringRegime(zeta);
 
   return {
     samples,
     duration: Math.max(0.2, settleTime),
     settleTime,
+    settleTimeMs: Math.round(settleTime * 1000),
     overshoot: overshoot * 100,
     dampingRatio: zeta,
     naturalFreq: omega0 / (2 * Math.PI),
     peakVelocity,
+    regime,
+    regimeLabelFa,
+  };
+}
+
+/** Evaluate a CSS cubic-bezier(x1, y1, x2, y2) at normalized time progress in [0, 1]. */
+export function evaluateCubicBezier(
+  [x1, y1, x2, y2]: [number, number, number, number],
+  progress: number
+): number {
+  if (progress <= 0) return 0;
+  if (progress >= 1) return 1;
+
+  const sampleX = (u: number) =>
+    ((1 - 3 * x2 + 3 * x1) * u + (3 * x2 - 6 * x1)) * u * u + 3 * x1 * u;
+  const sampleDX = (u: number) =>
+    3 * (1 - 3 * x2 + 3 * x1) * u * u + 2 * (3 * x2 - 6 * x1) * u + 3 * x1;
+  const sampleY = (u: number) =>
+    ((1 - 3 * y2 + 3 * y1) * u + (3 * y2 - 6 * y1)) * u * u + 3 * y1 * u;
+
+  let u = progress;
+  for (let i = 0; i < 6; i++) {
+    const err = sampleX(u) - progress;
+    if (Math.abs(err) < 1e-5) break;
+    const dx = sampleDX(u);
+    if (Math.abs(dx) < 1e-5) break;
+    u = Math.min(1, Math.max(0, u - err / dx));
+  }
+
+  // Bisection fallback for steep slopes
+  let lo = 0;
+  let hi = 1;
+  for (let i = 0; i < 10; i++) {
+    const x = sampleX(u);
+    if (Math.abs(x - progress) < 1e-5) break;
+    if (x < progress) lo = u;
+    else hi = u;
+    u = 0.5 * (lo + hi);
+  }
+
+  return sampleY(u);
+}
+
+/** Sample a cubic-bezier transition onto the same 60Hz waveform timeline as simulateSpring. */
+export function simulateBezier(
+  bezier: [number, number, number, number],
+  durationS: number,
+  maxSeconds = 3
+): SpringAnalysis {
+  const safeDur = Math.max(0.05, durationS);
+  const totalSamples = Math.floor(maxSeconds * SPRING_SAMPLE_RATE);
+  const samples: number[] = [];
+  let overshoot = 0;
+  let peakVelocity = 0;
+  let prev = 0;
+
+  for (let i = 0; i <= totalSamples; i++) {
+    const t = i / SPRING_SAMPLE_RATE;
+    const val = t >= safeDur ? 1 : evaluateCubicBezier(bezier, t / safeDur);
+    samples.push(val);
+    if (val > 1) overshoot = Math.max(overshoot, val - 1);
+    const vel = Math.abs(val - prev) * SPRING_SAMPLE_RATE;
+    if (vel > peakVelocity) peakVelocity = vel;
+    prev = val;
+  }
+
+  return {
+    samples,
+    duration: safeDur,
+    settleTime: safeDur,
+    settleTimeMs: Math.round(safeDur * 1000),
+    overshoot: overshoot * 100,
+    dampingRatio: 1,
+    naturalFreq: 1 / safeDur,
+    peakVelocity,
+    regime: overshoot > 0.005 ? "underdamped" : "critical",
+    regimeLabelFa: "منحنی بیزی",
   };
 }
 
 /** Build a CSS `linear()` easing function from the simulated curve. */
-export const SPRING_SAMPLE_RATE = 60; // samples per second produced by simulateSpring()
-
 export function springToCssLinear(analysis: SpringAnalysis, points = 24): string {
   const { samples } = analysis;
   // The curve must be sampled over the same window as the exported

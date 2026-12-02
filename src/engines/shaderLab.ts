@@ -45,6 +45,10 @@ uniform float u_grain;
 uniform vec2  u_mouse;
 uniform vec3  u_accent;
 uniform sampler2D u_glyphTex;
+uniform float u_lens;
+uniform float u_chroma;
+uniform float u_vignette;
+uniform float u_mouseActive;
 
 mat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
 
@@ -94,19 +98,66 @@ float persianGlyph(vec2 cellUv, float idx) {
   return texture2D(u_glyphTex, uv).r;
 }
 
+/** عدسی اپتیکال موضعی و موج انکسار در نقطه نشانگر بدون جابه‌جایی کل صحنه */
+vec2 localOpticWarp(vec2 p) {
+  float minRes = max(min(u_res.x, u_res.y), 1.0);
+  vec2 aspect = u_res / minRes;
+  vec2 mScaled = u_mouse * aspect * u_scale;
+  vec2 dVec = p - mScaled;
+  float dLen = length(dVec);
+  float radius = 0.44 * max(u_scale, 0.45);
+  float rNorm = clamp(dLen / max(radius, 1e-4), 0.0, 1.0);
+  float dome = sqrt(max(0.0, 1.0 - rNorm * rNorm));
+  float lensMask = smoothstep(1.0, 0.0, rNorm) * clamp(u_mouseActive, 0.0, 1.0);
+  vec2 dir = dVec / max(dLen, 1e-4);
+  float ripple = sin(dLen * 24.0 - u_time * 5.2) * 0.012 * (1.0 - dome * 0.5);
+  return p - (dVec * (0.28 * dome) + dir * ((1.0 - dome) * 0.14 + ripple)) * clamp(u_lens, 0.0, 1.5) * lensMask;
+}
+
 vec3 scene(vec2 p, float t);
 `;
 
 export const FRAGMENT_MAIN = `
 void main() {
-  vec2 uv = (gl_FragCoord.xy * 2.0 - u_res) / min(u_res.x, u_res.y);
+  float minRes = max(min(u_res.x, u_res.y), 1.0);
+  vec2 aspect = u_res / minRes;
+  vec2 uv = (gl_FragCoord.xy * 2.0 - u_res) / minRes;
   float t = u_time * u_speed;
   vec2 p = uv * u_scale;
-  vec2 m = u_mouse * 0.35;
-  vec3 col = scene(p + m, t);
+
+  vec2 mScaled = u_mouse * aspect * u_scale;
+  vec2 dVec = p - mScaled;
+  float dLen = length(dVec);
+  float radius = 0.44 * max(u_scale, 0.45);
+  float rNorm = clamp(dLen / max(radius, 1e-4), 0.0, 1.0);
+  float dome = sqrt(max(0.0, 1.0 - rNorm * rNorm));
+  float lensMask = smoothstep(1.0, 0.0, rNorm) * clamp(u_mouseActive, 0.0, 1.0);
+  float lensPow = clamp(u_lens, 0.0, 1.5);
+
+  vec2 refractedP = localOpticWarp(p);
+
+  float edgeMask = smoothstep(0.55, 1.4, length(uv));
+  vec2 dir = dVec / max(dLen, 1e-4);
+  vec2 caOffset = (dir * (0.024 * lensMask) + uv * (0.012 * edgeMask)) * clamp(u_chroma, 0.0, 1.5);
+
+  vec3 col;
+  if (dot(caOffset, caOffset) > 1e-7) {
+    col = vec3(
+      scene(refractedP + caOffset, t).r,
+      scene(refractedP, t).g,
+      scene(refractedP - caOffset, t).b
+    );
+  } else {
+    col = scene(refractedP, t);
+  }
+
+  float rim = pow(max(0.0, 1.0 - dome), 2.2) * lensMask * lensPow;
+  col *= 1.0 + 0.32 * dome * lensMask * lensPow;
+  col += u_accent * (rim * 0.22 + dome * dome * lensMask * lensPow * 0.08);
+
   col += (hash(gl_FragCoord.xy + fract(u_time)) - 0.5) * u_grain * 0.16;
-  float vig = smoothstep(1.75, 0.15, length(uv));
-  col *= mix(1.0, vig, 0.5);
+  float vig = smoothstep(1.75, 0.2, length(uv));
+  col *= mix(1.0, vig, clamp(u_vignette, 0.0, 1.0));
   col = pow(max(col, 0.0), vec3(0.92));
   gl_FragColor = vec4(col, 1.0);
 }
@@ -267,7 +318,7 @@ vec3 scene(vec2 p, float t) {
     scene: `
 vec3 scene(vec2 p, float t) {
   float r = length(p) + 0.001;
-  float a = atan(p.y, p.x);
+  float a = atan(p.y, p.x + 1e-6);
 
   float ringCount = 5.5;
   float ringId = floor(r * ringCount);
@@ -304,7 +355,7 @@ vec3 scene(vec2 p, float t) {
     scene: `
 vec3 scene(vec2 p, float t) {
   float r = length(p);
-  float a = atan(p.y, p.x);
+  float a = atan(p.y, p.x + 1e-6);
   float beamAngle = mod(t * 1.8, 6.2831853) - 3.1415926;
   float diff = mod(a - beamAngle + 6.2831853, 6.2831853);
   float sweep = exp(-diff * 2.6) * step(r, 1.35);
@@ -401,7 +452,7 @@ vec3 scene(vec2 p, float t) {
     scene: `
 vec3 scene(vec2 p, float t) {
   float r = length(p) + 0.001;
-  float a = atan(p.y, p.x);
+  float a = atan(p.y, p.x + 1e-6);
 
   // ستارهٔ ۱۲پر گره‌چینی لیزری
   float starAngle = a + t * 0.35;
@@ -476,7 +527,7 @@ vec3 scene(vec2 p, float t) {
   float v = sin(p.x * 1.7 + t) + sin(p.y * 1.9 - t * 1.1);
   v += sin((p.x + p.y) * 1.4 + t * 0.7);
   v += sin(length(p) * 3.2 - t * 1.6) * 0.8;
-  v = v * 0.25 + 0.5;
+  v = clamp(v * 0.25 + 0.5, 0.0, 1.0);
   vec3 col = tone(v * 0.8) * (0.35 + v * 0.9);
   col += tone(v * 0.8 + 0.33) * pow(v, 4.0) * 0.7;
   return col;
@@ -544,7 +595,7 @@ vec3 scene(vec2 p, float t) {
     preset: { speed: 0.45, scale: 1.5, hue: 0.75, warp: 1.2 },
     scene: `
 vec3 scene(vec2 p, float t) {
-  float a = atan(p.y, p.x);
+  float a = atan(p.y, p.x + 1e-6);
   float r = length(p);
   float seg = 3.14159265 / 6.0;
   a = mod(a, seg * 2.0);
@@ -585,7 +636,7 @@ vec3 scene(vec2 p, float t) {
     scene: `
 vec3 scene(vec2 p, float t) {
   float r = length(p) + 0.0001;
-  float a = atan(p.y, p.x);
+  float a = atan(p.y, p.x + 1e-6);
   float stars = 0.0;
   for (int i = 0; i < 3; i++) {
     float fi = float(i) + 1.0;
@@ -716,7 +767,7 @@ vec3 scene(vec2 p, float t) {
     scene: `
 vec3 scene(vec2 p, float t) {
   float r = length(p) + 0.0001;
-  float a = atan(p.y, p.x);
+  float a = atan(p.y, p.x + 1e-6);
   float z = 1.0 / r + t * 0.6;
   float wall = fbm(vec2(a * 2.4, z * 0.7));
   float rings = smoothstep(0.85, 1.0, fract(z * 1.3));
@@ -795,7 +846,7 @@ vec3 scene(vec2 p, float t) {
     scene: `
 vec3 scene(vec2 p, float t) {
   float r = length(p);
-  float a = atan(p.y, p.x) + r * 2.2 - t * 0.9;
+  float a = atan(p.y, p.x + 1e-6) + r * 2.2 - t * 0.9;
   float s = fbm(vec2(a * 1.6, r * 1.8 - t * 0.25));
   float bands = sin(a * 5.0 + s * 4.0) * 0.5 + 0.5;
   vec3 col = tone(bands * 0.7 + s * 0.4) * (0.2 + bands * 0.7);

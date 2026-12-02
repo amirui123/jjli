@@ -151,7 +151,7 @@
     url("/fonts/02-special-and-display/Hasti-Heavy.woff") format("woff"),
     url("https://cdn.jsdelivr.net/gh/amirui123/jjli@a1281bb841c872621b75a8c6d057be8cc0cfa631/public/fonts/02-special-and-display/Hasti-Heavy.woff")
       format("woff");
-  font-weight: 800;
+  font-weight: 100 900;
   font-style: normal;
   font-display: swap;
 }
@@ -1188,8 +1188,17 @@
     "swsh" 1;
 }
 
+@font-face {
+  font-family: "Vazirmatn-Fallback";
+  src: local("Tahoma"), local("Segoe UI"), local("Arial");
+  size-adjust: 100%;
+  ascent-override: 95%;
+  descent-override: 28%;
+  line-gap-override: 0%;
+}
+
 :root {
-  --font-ui: "Vazirmatn", "YekanBakh", system-ui, -apple-system, sans-serif;
+  --font-ui: "Vazirmatn", "Vazirmatn-Fallback", "YekanBakh", system-ui, -apple-system, sans-serif;
   --font-code: "Vazir Code", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
@@ -1782,5 +1791,75 @@ label {
 }
 
 html[data-reduced-motion="true"] .aurora-fallback {
+  animation: none;
+}
+
+/* فونت عددی هم‌عرض (Vazirmatn Farsi-Digits — دریافت‌شده از rastikerdar/vazirmatn) */
+@font-face {
+  font-family: "Vazirmatn Numeric";
+  src: url("/fonts/Vazirmatn-FD-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Vazirmatn Numeric";
+  src: url("/fonts/Vazirmatn-FD-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+.font-numeric {
+  font-family: "Vazirmatn Numeric", "Vazirmatn", sans-serif;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings:
+    "tnum" 1,
+    "ss01" 1;
+}
+
+@keyframes vault-stream-left {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes vault-stream-right {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.vault-marquee-left {
+  animation: vault-stream-left 44s linear infinite;
+}
+
+.vault-marquee-right {
+  animation: vault-stream-right 48s linear infinite;
+}
+
+.vault-lane:hover .vault-marquee-left,
+.vault-lane:hover .vault-marquee-right,
+.vault-lane:focus-within .vault-marquee-left,
+.vault-lane:focus-within .vault-marquee-right {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vault-marquee-left,
+  .vault-marquee-right {
+    animation: none;
+  }
+}
+
+html[data-reduced-motion="true"] .vault-marquee-left,
+html[data-reduced-motion="true"] .vault-marquee-right {
   animation: none;
 }

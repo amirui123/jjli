@@ -1,8 +1,11 @@
-# RTL Motion Lab — 11-Pillar Master Engineering & Design Vault (`design-lab/`)
+# RTL Motion Lab — 12-Pillar Master Engineering & Design Vault (`design-lab/`)
 
-- **Total Indexed Files:** `3,939`
-- **Total Net Size:** `29.14 MB`
-- **Master Blueprints (`00-INDEX-AND-BLUEPRINTS/`):**
+- **Total Indexed Files (12 Pillars):** `4,054` (`4,055` including this root `README.md`)
+- **Master Blueprints & R3 Citations (`00-INDEX-AND-BLUEPRINTS/`):**
+  - `01-MASTER-VAULT-INDEX.md` (12-pillar taxonomy + 16 canonical W3C/MDN/Anthropic/OpenAI/Google/Motion citations)
+  - `02-TASTE-AND-DESIGN-SYSTEM-SYNTHESIS.md`
+  - `03-MOTION-AND-PHYSICS-DOCTRINE.md`
+  - `04-PAGE-BY-PAGE-REDESIGN-BLUEPRINT.md`
   - `05-COPYWRITING-TRUST-AND-ANTI-CLICHE-DOCTRINE.md`
   - `06-CINEMATIC-COLOR-60-30-10-AND-HUMAN-PSYCHOLOGY.md`
   - `07-SONIC-UX-AND-WEB-AUDIO-MICRO-INTERACTIONS.md`
@@ -10,3 +13,9 @@
   - `09-MATH-PHYSICS-CHEMISTRY-GEOMETRY-DOCTRINE.md`
   - `10-THE-36-HIDDEN-1-PERCENT-DISCIPLINES-OF-WEB-MASTERY.md`
   - `VAULT-CATALOG.json`
+- **Dedicated Typography Pillar (`02-TYPOGRAPHY-AND-PERSIAN-FONTS/`):**
+  - `bilingual-persian-english-font-encyclopedia.md` (93 bundled families, cursive joining protection, W3C i18n, `@font-face` zero-CLS)
+- **R3 Clean-Room Skill Packs (`01-WEB-DESIGN-AND-UI-SKILLS/`):**
+  - `persian-rtl-and-bidi-rules/SKILL.md`
+  - `wcag-apg-accessibility-rules/SKILL.md`
+  - `ui-craft-and-interface-design/SKILL.md`

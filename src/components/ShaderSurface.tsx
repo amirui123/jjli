@@ -10,6 +10,9 @@ interface Props {
   hue: number;
   warp: number;
   grain: number;
+  lens?: number;
+  chroma?: number;
+  vignette?: number;
   paused?: boolean;
   interactive?: boolean;
   glyphText?: string;
@@ -174,6 +177,9 @@ export const ShaderSurface: React.FC<Props> = ({
   hue,
   warp,
   grain,
+  lens = 0.55,
+  chroma = 0.35,
+  vignette = 0.35,
   paused,
   interactive,
   glyphText,
@@ -183,16 +189,54 @@ export const ShaderSurface: React.FC<Props> = ({
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
-  const stateRef = useRef({ speed, scale, hue, warp, grain, paused, interactive });
+  const [restoreNonce, setRestoreNonce] = useState(0);
+  const stateRef = useRef({
+    speed,
+    scale,
+    hue,
+    warp,
+    grain,
+    lens,
+    chroma,
+    vignette,
+    paused,
+    interactive,
+  });
   const mouseRef = useRef<[number, number]>([0, 0]);
+  const mouseSmoothRef = useRef<[number, number]>([0, 0]);
+  const mouseTargetRef = useRef(0);
+  const mouseActiveRef = useRef(0);
   const accentRef = useRef<[number, number, number]>([0.91, 0.7, 0.23]);
   const frameLoopRef = useRef<ShaderFrameLoop | null>(null);
 
-  stateRef.current = { speed, scale, hue, warp, grain, paused, interactive };
+  stateRef.current = {
+    speed,
+    scale,
+    hue,
+    warp,
+    grain,
+    lens,
+    chroma,
+    vignette,
+    paused,
+    interactive,
+  };
 
   useEffect(() => {
     accentRef.current = accentRgb();
-  }, [hue]);
+  }, [hue, def.id]);
+
+  useEffect(() => {
+    if (typeof MutationObserver === "undefined") return;
+    const obs = new MutationObserver(() => {
+      accentRef.current = accentRgb();
+    });
+    obs.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["style", "data-accent"],
+    });
+    return () => obs.disconnect();
+  }, []);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -279,6 +323,10 @@ export const ShaderSurface: React.FC<Props> = ({
       mouse: gl.getUniformLocation(program, "u_mouse"),
       accent: gl.getUniformLocation(program, "u_accent"),
       glyphTex: gl.getUniformLocation(program, "u_glyphTex"),
+      lens: gl.getUniformLocation(program, "u_lens"),
+      chroma: gl.getUniformLocation(program, "u_chroma"),
+      vignette: gl.getUniformLocation(program, "u_vignette"),
+      mouseActive: gl.getUniformLocation(program, "u_mouseActive"),
     };
 
     if (u.glyphTex !== null) {
@@ -302,14 +350,36 @@ export const ShaderSurface: React.FC<Props> = ({
     ro?.observe(canvas);
 
     let visible = true;
-    const isActive = () => visible && !stateRef.current.paused && !document.hidden;
+    let contextLost = gl.isContextLost();
+    const isActive = () => visible && !contextLost && !stateRef.current.paused && !document.hidden;
     const started = performance.now();
+    let lastNow = started;
+
     const loop = new ShaderFrameLoop({
       requestFrame: (callback) => requestAnimationFrame(callback),
       cancelFrame: (id) => cancelAnimationFrame(id),
       isActive,
       draw: (now) => {
+        if (contextLost || gl.isContextLost()) return;
         const s = stateRef.current;
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
+        lastNow = now;
+
+        const targetActive = s.interactive ? mouseTargetRef.current : 0;
+        const alpha = 1 - Math.exp(-dt * 12);
+        let nextActive = mouseActiveRef.current + (targetActive - mouseActiveRef.current) * alpha;
+        if (Math.abs(targetActive - nextActive) < 0.001) nextActive = targetActive;
+        mouseActiveRef.current = nextActive;
+
+        if (nextActive < 0.02) {
+          mouseSmoothRef.current[0] = mouseRef.current[0];
+          mouseSmoothRef.current[1] = mouseRef.current[1];
+        } else {
+          const posAlpha = 1 - Math.exp(-dt * 26);
+          mouseSmoothRef.current[0] += (mouseRef.current[0] - mouseSmoothRef.current[0]) * posAlpha;
+          mouseSmoothRef.current[1] += (mouseRef.current[1] - mouseSmoothRef.current[1]) * posAlpha;
+        }
+
         gl.activeTexture(gl.TEXTURE0);
         gl.bindTexture(gl.TEXTURE_2D, glyphTexture);
         gl.uniform2f(u.res, canvas.width, canvas.height);
@@ -319,13 +389,30 @@ export const ShaderSurface: React.FC<Props> = ({
         gl.uniform1f(u.hue, s.hue);
         gl.uniform1f(u.warp, s.warp);
         gl.uniform1f(u.grain, s.grain);
-        gl.uniform2f(u.mouse, mouseRef.current[0], mouseRef.current[1]);
+        gl.uniform2f(u.mouse, mouseSmoothRef.current[0], mouseSmoothRef.current[1]);
+        gl.uniform1f(u.lens, s.lens);
+        gl.uniform1f(u.chroma, s.chroma);
+        gl.uniform1f(u.vignette, s.vignette);
+        gl.uniform1f(u.mouseActive, mouseActiveRef.current);
         const [r, g, b] = accentRef.current;
         gl.uniform3f(u.accent, r, g, b);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
       },
     });
     frameLoopRef.current = loop;
+
+    const onContextLost = (event: Event) => {
+      event.preventDefault();
+      contextLost = true;
+      loop.refresh();
+    };
+    const onContextRestored = () => {
+      contextLost = false;
+      setRestoreNonce((n) => n + 1);
+    };
+    canvas.addEventListener("webglcontextlost", onContextLost);
+    canvas.addEventListener("webglcontextrestored", onContextRestored);
+
     const onVisibilityChange = () => loop.refresh();
     document.addEventListener("visibilitychange", onVisibilityChange);
     const io =
@@ -341,37 +428,60 @@ export const ShaderSurface: React.FC<Props> = ({
     io?.observe(canvas);
     loop.refresh();
 
-    const onMove = (event: PointerEvent) => {
+    const updateMouse = (event: PointerEvent) => {
       const rect = canvas.getBoundingClientRect();
       if (rect.width < 1 || rect.height < 1) return;
       mouseRef.current = [
         ((event.clientX - rect.left) / rect.width - 0.5) * 2,
         ((event.clientY - rect.top) / rect.height - 0.5) * -2,
       ];
+      mouseTargetRef.current = 1;
+    };
+    const onEnter = (event: PointerEvent) => {
+      updateMouse(event);
+      if (mouseActiveRef.current < 0.02) {
+        mouseSmoothRef.current = [...mouseRef.current];
+      }
+    };
+    const onLeave = () => {
+      mouseTargetRef.current = 0;
     };
     if (interactive) {
-      canvas.addEventListener("pointerdown", onMove, { passive: true });
-      canvas.addEventListener("pointermove", onMove, { passive: true });
+      canvas.addEventListener("pointerenter", onEnter, { passive: true });
+      canvas.addEventListener("pointerdown", updateMouse, { passive: true });
+      canvas.addEventListener("pointermove", updateMouse, { passive: true });
+      canvas.addEventListener("pointerleave", onLeave, { passive: true });
+      canvas.addEventListener("pointercancel", onLeave, { passive: true });
+    } else {
+      mouseTargetRef.current = 0;
+      mouseActiveRef.current = 0;
     }
 
     return () => {
       loop.dispose();
       if (frameLoopRef.current === loop) frameLoopRef.current = null;
+      canvas.removeEventListener("webglcontextlost", onContextLost);
+      canvas.removeEventListener("webglcontextrestored", onContextRestored);
       document.removeEventListener("visibilitychange", onVisibilityChange);
       ro?.disconnect();
       io?.disconnect();
-      canvas.removeEventListener("pointerdown", onMove);
-      canvas.removeEventListener("pointermove", onMove);
-      gl.bindTexture(gl.TEXTURE_2D, null);
-      if (glyphTexture) gl.deleteTexture(glyphTexture);
-      gl.bindBuffer(gl.ARRAY_BUFFER, null);
-      if (buffer) gl.deleteBuffer(buffer);
-      gl.useProgram(null);
-      if (program) gl.deleteProgram(program);
-      if (vs) gl.deleteShader(vs);
-      if (fs) gl.deleteShader(fs);
+      canvas.removeEventListener("pointerenter", onEnter);
+      canvas.removeEventListener("pointerdown", updateMouse);
+      canvas.removeEventListener("pointermove", updateMouse);
+      canvas.removeEventListener("pointerleave", onLeave);
+      canvas.removeEventListener("pointercancel", onLeave);
+      if (!gl.isContextLost()) {
+        gl.bindTexture(gl.TEXTURE_2D, null);
+        if (glyphTexture) gl.deleteTexture(glyphTexture);
+        gl.bindBuffer(gl.ARRAY_BUFFER, null);
+        if (buffer) gl.deleteBuffer(buffer);
+        gl.useProgram(null);
+        if (program) gl.deleteProgram(program);
+        if (vs) gl.deleteShader(vs);
+        if (fs) gl.deleteShader(fs);
+      }
     };
-  }, [def.id, def.scene, interactive, glyphText, glyphFont, onError]);
+  }, [def.id, def.scene, interactive, glyphText, glyphFont, onError, restoreNonce]);
 
   useEffect(() => {
     frameLoopRef.current?.refresh();

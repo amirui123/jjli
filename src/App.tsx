@@ -1,6 +1,7 @@
 import React, { Suspense, lazy, useEffect } from "react";
 import { MotionConfig } from "framer-motion";
 import { AppShell } from "./shell/AppShell";
+import IntroHost from "./components/IntroFilm";
 
 import { AppSettingsProvider, useAppSettings } from "./lib/store";
 import { ROUTES, useRouter } from "./lib/router";
@@ -17,7 +18,6 @@ const SkillsStudio = lazy(() => import("./pages/SkillsStudio"));
 const EnginesStudio = lazy(() => import("./pages/EnginesStudio"));
 const AiStudio = lazy(() => import("./pages/AiStudio"));
 const NotFound = lazy(() => import("./pages/NotFound"));
-const IntroHost = lazy(() => import("./components/IntroFilm"));
 
 const PAGES: Record<string, React.LazyExoticComponent<React.FC>> = {
   home: Landing,
@@ -88,9 +88,7 @@ export const App: React.FC = () => (
     <MotionPolicy>
       <ToastProvider>
         <Router />
-        <Suspense fallback={null}>
-          <IntroHost />
-        </Suspense>
+        <IntroHost />
       </ToastProvider>
     </MotionPolicy>
   </AppSettingsProvider>

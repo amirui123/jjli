@@ -1,27 +1,51 @@
 /**
- * Copy + tuning for the app chrome (top bar, appearance panel, bottom dock).
- *
- * Everything the user reads in the shell lives here instead of being scattered
- * through JSX: it keeps labels in one place, makes them easy to proof-read in
- * Persian, and stops the top bar from turning into a wall of inline strings.
+ * Copy, grouping & layout constants for the app navigation chrome (Right Sidebar,
+ * appearance/theme panels, command palette). Keeping strings centralized makes
+ * Persian proofreading clean and prevents inline literal sprawl across shell files.
  */
 
 import type { RouteId } from "../lib/router";
 
-/* --------------------------------------------------------------- bottom dock */
+/* ------------------------------------------------------------- right sidebar */
 
-/**
- * macOS-style magnetic magnification.
- *
- * `range` is the half-width (px) of the zone around the pointer that reacts.
- * Scale is applied with `transform-origin: bottom center`, so items grow
- * *upward* and never reflow their neighbours — the nav only needs enough
- * top padding to cover `itemHeight * (maxScale - 1)`.
- */
-export const DOCK_TUNING = {
-  maxScale: 1.26,
-  range: 132,
-  spring: { stiffness: 360, damping: 25, mass: 0.4 },
+export const SIDEBAR_WIDTHS = {
+  expanded: 224,
+  collapsed: 68,
+} as const;
+
+export interface SidebarGroupSpec {
+  id: string;
+  labelFa: string;
+  routes: RouteId[];
+}
+
+export const SIDEBAR_GROUPS: SidebarGroupSpec[] = [
+  {
+    id: "overview",
+    labelFa: "نمای کلی",
+    routes: ["home", "dashboard"],
+  },
+  {
+    id: "studios",
+    labelFa: "استودیوهای ساخت",
+    routes: ["fonts", "motion", "components", "sounds"],
+  },
+  {
+    id: "vault",
+    labelFa: "دانش و موتورها",
+    routes: ["skills", "engines", "ai"],
+  },
+];
+
+export const SIDEBAR_COPY = {
+  brandTitle: "آزمایشگاه موشن",
+  navLabel: "ناوبری بخش‌ها",
+  mobileMenuLabel: "منوی جامع موبایل و استودیوها",
+  closeMobileMenu: "بستن منوی موبایل",
+  collapse: "جمع‌کردن منوی کناری",
+  expand: "بازکردن منوی کناری",
+  appearanceLabel: "تنظیمات و رنگ",
+  enterStudios: "ورود به استودیوها",
 } as const;
 
 /* ---------------------------------------------------------------- appearance */
@@ -55,7 +79,7 @@ export const MOTION_LEVELS: { value: 1 | 2 | 3; label: string; hint: string }[] 
   { value: 3, label: "کامل", hint: "کامل" },
 ];
 
-/* ------------------------------------------------------------------ top bar */
+/* ------------------------------------------------------------------ utilities */
 
 export const TOPBAR_COPY = {
   brandName: "آزمایشگاه موشن فارسی",
@@ -64,9 +88,6 @@ export const TOPBAR_COPY = {
   appearance: "تنظیمات نمایش",
   accent: "رنگ پلتفرم",
   github: "مخزن گیت‌هاب",
-  /** shown before the active section chip */
-  youAreHere: "شما اینجا هستید",
-  breadcrumbLabel: "مسیر فعلی",
   closeAppearance: "بستن تنظیمات نمایش",
   resetTitle: "بازگشت به حالت پیش‌فرض",
 } as const;
@@ -86,27 +107,6 @@ export const COMMAND_COPY = {
   close: "بستن",
   results: "نتایج جستجو",
 } as const;
-
-export const DOCK_COPY = {
-  label: "ناوبری بخش‌ها",
-} as const;
-
-/**
- * Compact labels for the bottom dock. The router keeps the long editorial names
- * (used in the command palette and page headers); the dock needs something that
- * fits nine items on one row, so it has its own copy.
- */
-export const DOCK_LABELS: Record<RouteId, string> = {
-  home: "خانه",
-  dashboard: "داشبورد",
-  fonts: "فونت",
-  motion: "موشن",
-  components: "کامپوننت",
-  sounds: "صدا",
-  skills: "اسکیل",
-  engines: "شیدر",
-  ai: "هوش",
-};
 
 export const APPEARANCE_COPY = {
   title: "تنظیمات نمایش",

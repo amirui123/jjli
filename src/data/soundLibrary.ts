@@ -143,6 +143,33 @@ const UI: SoundItem[] = [
     bell(1320, 0.8, { gain: 0.16 }),
     bell(1980, 0.55, { gain: 0.06 }),
   ], { reverb: { decay: 0.9, mix: 0.3 } }),
+  s("ui-glass-notify", "اعلان شیشه‌ای", "ui", "زنگ بلورین با شیمر بالاگذر به سبک audiobits", ["glass", "notify", "audiobits"], 0.68, [
+    bell(1480, 0.56, { gain: 0.14, ratios: [[1, 1, 1], [2.41, 0.32, 0.65], [3.98, 0.12, 0.4]] }),
+    tone(2220, 0.24, { to: 2640, gain: 0.05, attack: 0.01, release: 0.2, filter: { type: "highpass", f: 1800 } }),
+    noise(0.08, { color: "white", gain: 0.03, filter: { type: "highpass", f: 4200 } }),
+  ], { reverb: { decay: 0.85, mix: 0.26 } }),
+  s("ui-echo-probe", "پروب اکو", "ui", "پینگ کاوشگر با اکوهای هارمونیک فیلترشده (audiobits)", ["echo", "probe", "audiobits"], 0.85, [
+    bell(1174, 0.26, { gain: 0.16, pan: -0.25 }),
+    tone(1174, 0.22, { at: 0.16, gain: 0.09, pan: 0.3, filter: { type: "bandpass", f: 1400, q: 1.8 } }),
+    tone(1760, 0.24, { at: 0.34, gain: 0.05, pan: -0.35, filter: { type: "lowpass", f: 2200 } }),
+  ], { reverb: { decay: 1.1, mix: 0.3 } }),
+  s("ui-energy-charge", "شارژ تأیید", "ui", "افزایش انرژی پیوسته برای دکمه‌های نگه‌داشتنی (audiobits)", ["charge", "hold", "audiobits"], 0.9, [
+    tone(220, 0.72, { to: 880, type: "triangle", gain: 0.14, attack: 0.12, filter: { type: "lowpass", f: 650, to: 3600 } }),
+    noise(0.68, { color: "pink", gain: 0.07, attack: 0.45, filter: { type: "bandpass", f: 800, to: 3200, q: 1.6 } }),
+    bell(1320, 0.26, { at: 0.64, gain: 0.12 }),
+  ]),
+  s("ui-tactile-detent", "دندانه چرخشی", "ui", "تیک چوبی ۳۵ میلی‌ثانیه‌ای برای پیچ‌های چرخان (tonely)", ["detent", "knob", "tonely"], 0.06, [
+    tone(580, 0.035, { to: 210, type: "triangle", gain: 0.22, attack: 0.002, release: 0.025, filter: { type: "bandpass", f: 950, q: 1.4 } }),
+    noise(0.022, { color: "brown", gain: 0.06, filter: { type: "highpass", f: 1600 } }),
+  ]),
+  s("ui-modal-open", "گشودن مدال", "ui", "ووش فیلترشده و ضربه گرم برای بازشدن پنجره (tonely)", ["modal", "open", "tonely"], 0.28, [
+    noise(0.22, { color: "pink", gain: 0.1, attack: 0.02, filter: { type: "bandpass", f: 480, to: 2400, q: 0.9 } }),
+    tone(130, 0.2, { to: 260, type: "sine", gain: 0.16, attack: 0.006, release: 0.14 }),
+  ], { reverb: { decay: 0.45, mix: 0.16 } }),
+  s("ui-modal-close", "بستن مدال", "ui", "ووش نزولی و فرود نرم برای بسته‌شدن پنجره (tonely)", ["modal", "close", "tonely"], 0.24, [
+    noise(0.19, { color: "pink", gain: 0.08, filter: { type: "bandpass", f: 2100, to: 380, q: 0.9 } }),
+    tone(240, 0.18, { to: 96, type: "sine", gain: 0.14, attack: 0.004, release: 0.12 }),
+  ], { reverb: { decay: 0.35, mix: 0.12 } }),
 ];
 
 /* ----------------------------------------------------------------- impact */

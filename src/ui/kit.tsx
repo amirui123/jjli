@@ -32,7 +32,7 @@ export const Panel: React.FC<{
         ? "border-white/[0.06] bg-white/[0.015]"
         : tone === "inset"
           ? "border-white/[0.05] bg-black/40"
-          : "border-white/[0.07] bg-[#0D0D10]/90",
+          : "border-white/[0.08] bg-[#0D0D10]/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]",
       "backdrop-blur-sm",
       className
     )}
@@ -77,25 +77,25 @@ export const Slider: React.FC<{
 
   return (
     <label className={cn("block select-none", disabled && "opacity-50")}>
-      <div className="mb-1.5 flex items-baseline justify-between gap-2">
-        <span className="text-[11.5px] font-medium text-zinc-300">{label}</span>
-        <span className="font-mono text-[11px] tabular-nums text-[color:var(--accent)]">
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <span className="text-[11.5px] font-medium text-zinc-200">{label}</span>
+        <span className="font-numeric rounded-md border border-[color:var(--accent)]/25 bg-[color:var(--accent)]/10 px-1.5 py-0.5 text-[10.5px] font-bold text-[color:var(--accent)]">
           {faNum(format ? format(safe) : safe)}
-          {unit ? <span className="text-zinc-500"> {faNum(unit)}</span> : null}
+          {unit ? <span className="ms-0.5 text-[9.5px] text-zinc-400">{faNum(unit)}</span> : null}
         </span>
       </div>
 
       <div
-        className="group/range relative h-4 rounded-md focus-within:ring-2 focus-within:ring-[color:var(--accent)]/40"
+        className="group/range relative h-5 rounded-md focus-within:ring-2 focus-within:ring-[color:var(--accent)]/40"
         dir="ltr"
       >
-        <div className="pointer-events-none absolute inset-x-0 top-1/2 h-[3px] -translate-y-1/2 rounded-full bg-white/10" />
+        <div className="pointer-events-none absolute inset-x-0 top-1/2 h-[5px] -translate-y-1/2 rounded-full bg-white/[0.08] shadow-[inset_0_1px_2px_rgba(0,0,0,0.8)]" />
         <div
-          className="pointer-events-none absolute top-1/2 h-[3px] -translate-y-1/2 rounded-full bg-[color:var(--accent)]"
-          style={{ left: "6px", width: fill }}
+          className="pointer-events-none absolute top-1/2 h-[5px] -translate-y-1/2 rounded-full bg-gradient-to-r from-[color:var(--accent)]/60 to-[color:var(--accent)] shadow-[0_0_10px_rgba(var(--accent-glow),0.45)]"
+          style={{ left: "7px", width: fill }}
         />
         <div
-          className="pointer-events-none absolute top-1/2 h-3 w-3 -translate-y-1/2 rounded-full border-2 border-[color:var(--accent)] bg-white shadow-[0_0_0_3px_rgba(var(--accent-glow),0.14)] transition-transform duration-100 group-hover/range:scale-110"
+          className="pointer-events-none absolute top-1/2 h-3.5 w-3.5 -translate-y-1/2 rounded-full border-2 border-white bg-[color:var(--accent)] shadow-[0_0_12px_rgba(var(--accent-glow),0.75)] transition-transform duration-150 group-hover/range:scale-125"
           style={{ left: travel }}
         />
         <input
@@ -112,7 +112,7 @@ export const Slider: React.FC<{
         />
       </div>
 
-      {hint && <p className="mt-1 text-[10px] leading-snug text-zinc-600">{hint}</p>}
+      {hint && <p className="mt-1 text-[10px] leading-snug text-zinc-500">{hint}</p>}
     </label>
   );
 };
@@ -129,25 +129,34 @@ export const Toggle: React.FC<{
       click();
       onChange(!checked);
     }}
-    className="flex min-h-[34px] w-full items-center justify-between gap-3 rounded-lg py-1.5 text-start"
+    className={cn(
+      "flex min-h-[38px] w-full items-center justify-between gap-3 rounded-xl border px-3 py-2 text-start transition-all duration-150",
+      checked
+        ? "border-[color:var(--accent)]/35 bg-[color:var(--accent)]/[0.07]"
+        : "border-white/[0.06] bg-white/[0.02] hover:border-white/15 hover:bg-white/[0.04]"
+    )}
     aria-pressed={checked}
   >
     <span className="min-w-0">
-      <span className="block text-[11.5px] font-medium text-zinc-300">{label}</span>
-      {hint && <span className="mt-0.5 block text-[10px] text-zinc-600">{hint}</span>}
+      <span
+        className={cn("block text-[11.5px] font-medium", checked ? "text-white" : "text-zinc-300")}
+      >
+        {label}
+      </span>
+      {hint && <span className="mt-0.5 block text-[10px] text-zinc-500">{hint}</span>}
     </span>
     <span
       className={cn(
-        "relative h-[18px] w-8 shrink-0 rounded-full border transition-colors duration-200",
+        "relative h-[20px] w-9 shrink-0 rounded-full border transition-all duration-200",
         checked
-          ? "border-[color:var(--accent)]/60 bg-[color:var(--accent)]/30"
-          : "border-white/10 bg-white/5"
+          ? "border-[color:var(--accent)]/70 bg-[color:var(--accent)]/85 shadow-[0_0_14px_-2px_rgba(var(--accent-glow),0.65)]"
+          : "border-white/12 bg-black/50"
       )}
     >
       <span
         className={cn(
-          "absolute top-[2px] h-[12px] w-[12px] rounded-full transition-all duration-200",
-          checked ? "start-[2px] translate-x-0 bg-[color:var(--accent)]" : "start-[2px] bg-zinc-500"
+          "absolute top-[2px] h-[14px] w-[14px] rounded-full shadow transition-all duration-200",
+          checked ? "start-[2px] bg-white" : "start-[2px] bg-zinc-500"
         )}
         style={checked ? { transform: "translateX(-16px)" } : undefined}
       />
@@ -170,7 +179,7 @@ export const Segmented = <T extends string>({
 }) => (
   <div
     className={cn(
-      "inline-flex flex-wrap items-center gap-0.5 rounded-xl border border-white/[0.07] bg-black/40 p-0.5",
+      "inline-flex flex-wrap items-center gap-1 rounded-xl border border-white/[0.08] bg-black/45 p-1",
       className
     )}
   >
@@ -183,11 +192,11 @@ export const Segmented = <T extends string>({
           onChange(o.value);
         }}
         className={cn(
-          "rounded-[9px] font-medium transition-colors duration-150",
-          size === "sm" ? "px-2 py-[3px] text-[10.5px]" : "px-2.5 py-1 text-[11.5px]",
+          "flex-1 rounded-[9px] font-medium transition-all duration-150 active:scale-[0.97]",
+          size === "sm" ? "px-2 py-1 text-[10.5px]" : "px-2.5 py-1.5 text-[11.5px]",
           value === o.value
-            ? "bg-white/10 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
-            : "text-zinc-500 hover:text-zinc-200"
+            ? "border border-[color:var(--accent)]/40 bg-[color:var(--accent)]/16 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]"
+            : "border border-transparent text-zinc-400 hover:text-zinc-200"
         )}
       >
         {o.label}
@@ -417,8 +426,9 @@ export const CodeBlock: React.FC<{
       </div>
       {lines.length > maxLines && (
         <button
+          type="button"
           onClick={() => setExpanded((v) => !v)}
-          className="w-full border-t border-white/[0.06] bg-white/[0.02] py-1.5 text-[10.5px] text-zinc-500 hover:text-zinc-200"
+          className="w-full border-t border-white/[0.06] bg-white/[0.02] py-1.5 text-[10.5px] text-zinc-400 hover:text-zinc-200"
         >
           {expanded
             ? "بستن"
@@ -467,9 +477,9 @@ export const Stat: React.FC<{
       onClick && "hover:border-[color:var(--accent)]/40 hover:bg-white/[0.04]"
     )}
   >
-    <div className="font-mono text-[17px] leading-none tabular-nums text-zinc-100">{value}</div>
+    <div className="font-numeric text-[17px] leading-none tabular-nums text-zinc-100">{value}</div>
     <div className="mt-1.5 text-[11px] font-medium text-zinc-400">{label}</div>
-    {sub && <div className="mt-0.5 truncate text-[10px] text-zinc-600">{sub}</div>}
+    {sub && <div className="mt-0.5 truncate text-[10px] text-zinc-500">{sub}</div>}
   </button>
 );
 
@@ -482,20 +492,6 @@ export function useInterval(cb: () => void, ms: number | null) {
     const id = window.setInterval(() => ref.current(), ms);
     return () => window.clearInterval(id);
   }, [ms]);
-}
-
-export function useMediaQuery(query: string) {
-  const [matches, setMatches] = useState(
-    () => typeof window !== "undefined" && window.matchMedia(query).matches
-  );
-  useEffect(() => {
-    const mq = window.matchMedia(query);
-    const handler = () => setMatches(mq.matches);
-    handler();
-    mq.addEventListener("change", handler);
-    return () => mq.removeEventListener("change", handler);
-  }, [query]);
-  return matches;
 }
 
 /** @public */

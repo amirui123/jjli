@@ -267,34 +267,29 @@ else {
     errors.push(`DEEPLINK: specimen did not pick Hasti (${style.slice(0, 60)})`);
 }
 
-// interaction 4: accent choice must reach the CSS custom properties
+// interaction 4: unified settings + accent choice must reach CSS custom properties
 mod.setHash("#/dashboard");
 await wait(400);
-const accentButton = [...document.querySelectorAll("button")].find(
-  (b) => b.getAttribute("aria-label") === "رنگ پلتفرم"
+const settingsButton = [...document.querySelectorAll("button")].find(
+  (b) => b.getAttribute("aria-label") === "تنظیمات نمایش"
 );
-if (!accentButton) errors.push("THEME: accent picker button missing");
+if (!settingsButton) errors.push("THEME: unified display/accent settings button missing");
 else {
-  accentButton.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+  settingsButton.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
   await wait(200);
   const turquoise = [...document.querySelectorAll("button")].find((b) =>
     (b.textContent || "").includes("فیروزه")
   );
-  if (!turquoise) errors.push("THEME: accent option فیروزه missing");
+  if (!turquoise) errors.push("THEME: accent option فیروزه missing inside unified settings");
   else {
     turquoise.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
     await wait(250);
     const applied = document.documentElement.style.getPropertyValue("--accent").toLowerCase();
     if (applied !== "#2dd4bf") errors.push(`THEME: --accent not applied (${applied || "empty"})`);
-    const saffron = [...document.querySelectorAll("button")].find(
-      (b) => b.getAttribute("aria-label") === "رنگ پلتفرم"
-    );
-    saffron?.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
-    await wait(150);
-    const back = [...document.querySelectorAll("button")].find((b) =>
+    const saffron = [...document.querySelectorAll("button")].find((b) =>
       (b.textContent || "").includes("زعفران")
     );
-    back?.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+    saffron?.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
     await wait(200);
   }
 }
@@ -357,24 +352,41 @@ for (const [path] of ROUTES) {
   if (nameless.length) errors.push(`A11Y ${path}: ${nameless.length} button(s) without a name`);
 }
 
-// dock must expose every section with a real label on every screen size
-const dock = document.querySelector('nav[aria-label="ناوبری بخش‌ها"]');
-if (!dock) errors.push("DOCK: navigation dock missing");
-else {
-  const items = [...dock.querySelectorAll("button")];
-  if (items.length !== 9) errors.push(`DOCK: expected 9 sections, found ${items.length}`);
-  const anonymous = items.filter((b) => !(b.getAttribute("aria-label") || "").trim());
-  if (anonymous.length) errors.push(`DOCK: ${anonymous.length} section(s) without aria-label`);
+// Standalone landing keeps studio chrome completely separate
+mod.setHash("#/");
+await wait(320);
+if (
+  document.querySelector("header.app-topbar") ||
+  document.querySelector('aside[aria-label="نوار کناری استودیوها"]')
+) {
+  errors.push("LANDING: standalone landing leaked studio chrome");
 }
 
-// The original mobile command sheet keeps every destination available.
+// Workspace Right Sidebar exposes every section with real labels + collapse toggle
+VIEWPORT_WIDTH = 1440;
+mod.setHash("#/dashboard");
+await wait(350);
+const dock = document.querySelector('nav[aria-label="ناوبری بخش‌ها"]');
+if (!dock) errors.push("SIDEBAR: workspace right sidebar navigation missing");
+else {
+  const items = [...dock.querySelectorAll("button[data-route-id]")];
+  if (items.length !== 9) errors.push(`SIDEBAR: expected 9 sections, found ${items.length}`);
+  const anonymous = items.filter((b) => !(b.getAttribute("aria-label") || "").trim());
+  if (anonymous.length) errors.push(`SIDEBAR: ${anonymous.length} section(s) without aria-label`);
+  const collapseBtn = [...document.querySelectorAll("aside button")].find((b) =>
+    /جمع‌کردن منوی کناری|بازکردن منوی کناری/.test(b.getAttribute("aria-label") || "")
+  );
+  if (!collapseBtn) errors.push("SIDEBAR: circular collapse/expand button missing");
+}
+
+// Mobile/tablet drawer inside workspace exposes all 9 destinations
 VIEWPORT_WIDTH = 390;
-mod.setHash("#/");
+mod.setHash("#/dashboard");
 await wait(300);
 const mobileMenuTrigger = [...document.querySelectorAll("button")].find(
   (button) => button.getAttribute("aria-label") === "منوی جامع موبایل و استودیوها"
 );
-if (!mobileMenuTrigger) errors.push("NAV: mobile command-sheet trigger missing");
+if (!mobileMenuTrigger) errors.push("NAV: mobile drawer trigger missing in workspace");
 else {
   mobileMenuTrigger.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
   await wait(250);
@@ -383,8 +395,68 @@ else {
   );
   const destinations = dialog?.querySelectorAll("[data-route-id]").length ?? 0;
   if (destinations !== 9)
-    errors.push(`NAV: expected all 9 routes in the mobile command sheet, found ${destinations}`);
+    errors.push(`NAV: expected all 9 routes in the mobile drawer, found ${destinations}`);
 }
+
+// ------------------------------------------------------------ R1/R2 studio checks
+VIEWPORT_WIDTH = 1440;
+
+// Dashboard & Footer shader/registry stats
+mod.setHash("#/dashboard");
+await wait(350);
+const dashText = document.body.textContent || "";
+if (/۱۳ رجیستری|۱۳ مخزن/.test(dashText)) errors.push("R2: Dashboard still mentions 13 registries");
+if (/۱۸ شیدر/.test(dashText)) errors.push("R2: Footer still displays 18 shaders instead of 26");
+
+// MotionStudio: 2 live monitors, preset popover, no obsolete switches
+mod.setHash("#/studio/motion");
+await waitForMainContent("/studio/motion", 200);
+await wait(250);
+const motionMain = document.querySelector("main")?.textContent || "";
+if (/نرخ نوسازی|قرینه‌سازی RTL|حلقه پیوسته/.test(motionMain)) {
+  errors.push("R1.1: MotionStudio still contains obsolete switches");
+}
+const motionPresetToggle = document.querySelector('button[aria-controls="motion-presets-popover"]');
+motionPresetToggle?.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+await wait(200);
+if (document.querySelectorAll("[data-motion-preset]").length < 8) {
+  errors.push("R1.1: MotionStudio preset popover did not render [data-motion-preset] items");
+}
+
+// EnginesStudio: no SNELL IOR / ATELIER clutter, 8 knobs, RTL tab works
+mod.setHash("#/studio/engines");
+await waitForMainContent("/studio/engines", 200);
+await wait(250);
+const enginesMain = document.querySelector("main")?.textContent || "";
+if (/SNELL IOR|ATELIER|SHADER LAB/.test(enginesMain)) {
+  errors.push("R1.3: EnginesStudio still contains SNELL IOR / ATELIER / SHADER LAB clutter");
+}
+const engineKnobs = document.querySelectorAll('[data-rail="settings"] input[type="range"]').length;
+if (engineKnobs !== 8) errors.push(`R1.3: EnginesStudio expected 8 knobs, found ${engineKnobs}`);
+
+// SkillsStudio: Vazirmatn prompt preview, no CODEX
+mod.setHash("#/studio/skills");
+await wait(500);
+const skillsMain = document.querySelector("main")?.textContent || "";
+if (/CODEX/.test(skillsMain)) errors.push("R1.5: SkillsStudio still shows CODEX badge");
+const skillsPrompt = document.querySelector('[data-testid="skills-prompt-preview"]');
+if (!skillsPrompt || !/Vazirmatn/i.test(skillsPrompt.getAttribute("style") || "")) {
+  errors.push("R1.5: SkillsStudio prompt preview missing Vazirmatn font");
+}
+
+// AiStudio: no PIPELINE 1/4, Vazirmatn prompt, >=10 recipes, 48-pair dataset
+mod.setHash("#/studio/ai");
+await wait(550);
+const aiMain = document.querySelector("main")?.textContent || "";
+if (/PIPELINE 1\/4|مسیر آموزش زنده/.test(aiMain)) {
+  errors.push("R1.6: AiStudio still renders AiPipeline");
+}
+const aiPrompt = document.querySelector('[data-testid="ai-prompt-preview"]');
+if (!aiPrompt || !/Vazirmatn/i.test(aiPrompt.getAttribute("style") || "")) {
+  errors.push("R1.6: AiStudio prompt preview missing Vazirmatn font");
+}
+const recipeCount = document.querySelectorAll('[data-rail="list"] button[aria-pressed]').length;
+if (recipeCount < 10) errors.push(`R1.6: AiStudio expected >= 10 recipes, found ${recipeCount}`);
 
 console.error = origError;
 const pad = (s, n) => String(s).padEnd(n);
