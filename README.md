@@ -1,155 +1,191 @@
 <div align="center">
 
 <a href="https://amirui123.github.io/jjli/">
-  <img src="docs/hero.svg" alt="RTL Motion Lab" width="100%" />
+  <img src="docs/hero.svg" alt="RTL Motion Lab — Zero-backend browser workbench for RTL interfaces" width="100%" />
 </a>
+
+<br />
 
 # RTL Motion Lab
 
-آزمایشگاه موشن فارسی — میزکار مرورگری برای طراحی تایپوگرافی، موشن، کامپوننت، صدا و شیدر در رابط‌های راست‌به‌چپ.
+Zero-backend browser workbench for Persian typography, spring physics, component registries, procedural audio, and live GLSL shaders.
 
-[نسخه زنده](https://amirui123.github.io/jjli/) · [ورک‌فلوی دیپلوی](https://github.com/amirui123/jjli/actions/workflows/pages.yml) · [نقشه پروژه](docs/PROJECT-MAP.fa.md) · [نسخه ۱٫۰٫۰](package.json)
+[Live Demo](https://amirui123.github.io/jjli/) · [Pages Workflow](https://github.com/amirui123/jjli/actions/workflows/pages.yml) · [Audit Workflow](https://github.com/amirui123/jjli/actions/workflows/audit.yml) · [Project Map (FA)](docs/PROJECT-MAP.fa.md)
 
-</div>
-
-<br />
-
-<div dir="rtl">
-
-## معرفی
-
-RTL Motion Lab یک محیط کاری بدون بک‌اند است که تماماً در مرورگر اجرا می‌شود. به‌جای جابه‌جایی میان فایل‌های ایستا، ابزارهای تایپوگرافی فارسی، شبیه‌سازی فیزیک فنر، مرورگر سورس کامپوننت‌ها، سنتز صدای Web Audio و شیدرهای GLSL همگی در یک رابط واحد با معماری راست‌به‌چپ و پشتیبانی کامل از صفحه‌کلید (`⌘K`) کنار هم قرار گرفته‌اند.
-
-همه آمارهای نمایش‌داده‌شده در رابط کاربری و این مستند به‌صورت خودکار توسط اسکریپت‌های بیلد از فایل‌های واقعی مخزن خوانده و در `src/data/toolkitStats.ts` ثبت می‌شوند.
+<p dir="rtl">آزمایشگاه موشن فارسی — میزکار مرورگری بدون بک‌اند برای رابط‌های راست‌به‌چپ</p>
 
 </div>
 
-<br />
+## Overview
 
-<div dir="rtl">
+RTL Motion Lab consolidates the assets and tools normally scattered across fonts, motion curves, UI registries, audio synthesis, shaders, and documentation into a single static web application. It runs entirely in the browser with no backend, no database, and no API keys required.
 
-## استودیوها و داشبورد
+All routes use a zero-dependency hash router (`src/lib/router.tsx`), so the same build runs cleanly on GitHub Pages under `/jjli/`, on any static host under `/`, or as a standalone offline HTML bundle from `share/`.
 
-| بخش | مسیر | شرح و ظرفیت فعلی |
+---
+
+## Key Numbers
+
+Every figure below is measured automatically from the repository during `npm run generate` and stored in [`src/data/toolkitStats.ts`](src/data/toolkitStats.ts).
+
+| Category | Count | Details |
+| :--- | ---: | :--- |
+| **Design-Lab Vault** | `4,054` | Files indexed across `12` pillars inside `design-lab/` |
+| **Component Sources** | `3,160` | Across `12` registries (`3,102` `.tsx` files) |
+| **Audio Synths** | `291` | Procedural Web Audio API recipes with `.wav` export |
+| **Font Families** | `93` | Persian, Arabic, and English families with live previews |
+| **Skill Docs** | `182` | Engineering reference docs (`SKILL.md`) |
+| **Brand Systems** | `84` | Design system analyses (`DESIGN.md`) |
+| **WebGL Shaders** | `26` | Live GLSL fragment shaders with lifecycle cleanup |
+| **Banking / ID Engines** | `18` | Iranian bank BIN / IBAN / validation utilities |
+
+---
+
+## Studios & Dashboard
+
+Use the top bar, bottom dock, or `⌘K` Quick Search to jump between routes. The landing route (`#/`) plays a skippable opening sequence (`src/components/IntroFilm.tsx`) before revealing the workspace.
+
+| Studio | Route | What You Can Do |
 | :--- | :--- | :--- |
-| **خانه** | `#/` | صفحه معرفی با توالی ورود اختصاصی (`IntroFilm.tsx`) |
-| **داشبورد** | `#/dashboard` | نمای کلی و دسترسی سریع به تمام استودیوها و آمارهای سنجیده‌شده |
-| **استودیو فونت** | `#/studio/fonts` | آزمون زنده **۹۳ خانواده فونت** فارسی، عربی و انگلیسی با خروجی CSS و Tailwind |
-| **استودیو موشن** | `#/studio/motion` | محاسبه فیزیک فنر (`stiffness / damping / mass`)، تایم‌لاین و تولید کد زنده |
-| **استودیو کامپوننت** | `#/studio/components` | **۳٬۱۶۰ فایل کامپوننت** (`۳٬۱۰۲` فایل `.tsx`) در **۱۲ رجیستری** متن‌باز |
-| **استودیو صدا** | `#/studio/sounds` | **۲۹۱ افکت صوتی** سنتزشده با Web Audio API بدون نیاز به دانلود MP3 |
-| **استودیو اسکیل و مخزن** | `#/studio/skills` | **۱۸۲ سند مهارت**، **۸۴ سیستم برند** و **۴٬۰۵۴ فایل** در ۱۲ شاخه `design-lab/` |
-| **آزمایشگاه شیدر و موتورها** | `#/studio/engines` | **۲۶ شیدر زنده GLSL** و موتورهای بومی فارسی و اعتبارسنجی (**۱۸ بانک**) |
-| **استودیو هوش مصنوعی** | `#/studio/ai` | محیط بررسی دیتاست و پیکربندی QLoRA |
+| **Dashboard** | `#/dashboard` | Inspect measured toolkit stats, jump directly into any studio, and review active configuration. |
+| **Font Studio** | `#/studio/fonts` | Test `93` Persian, Arabic, and English font families on custom copy and export CSS `@font-face` / Tailwind snippets. |
+| **Motion Studio** | `#/studio/motion` | Tune spring physics (`stiffness`, `damping`, `mass`), inspect settling behavior and overshoot, and copy code snippets. |
+| **Component Studio** | `#/studio/components` | Browse and inspect `3,160` component files (`3,102` `.tsx`) across `12` registries with live previews and downloads. |
+| **Sound Studio** | `#/studio/sounds` | Trigger `291` synthesized UI sound effects via Web Audio API with zero MP3 network requests and export 16-bit PCM `.wav`. |
+| **Skills & Vault Studio** | `#/studio/skills` | Read `182` skill blueprints, `84` brand design systems, and `4,054` categorized files across `12` `design-lab/` pillars. |
+| **Shader & Engines Lab** | `#/studio/engines` | Run `26` live GLSL shaders (`ShaderSurface.tsx`) alongside Iranian validation engines (`18` banks) and RTL code auditing. |
+| **AI Studio** | `#/studio/ai` | Explore dataset recipes, prompt templates, and local WebGPU inference worker scaffolding (`src/engines/webgpuInference.worker.ts`). |
 
-</div>
+### Component Registries Breakdown
 
-<br />
+Exact counts from `TOOLKIT_STATS.registries` in `src/data/toolkitStats.ts`:
 
-<div dir="rtl">
+| Registry | Files | Registry | Files | Registry | Files |
+| :--- | ---: | :--- | ---: | :--- | ---: |
+| Effect UI | `931` | Smooth UI | `304` | Cult UI | `141` |
+| Persian Blocks (`persian-blocks-and-calendar`) | `553` | Tailark | `243` | Kokonut UI | `102` |
+| Animate UI | `332` | React Bits | `218` | Eldora UI | `79` |
+| | | Fancy | `145` | Magic UI | `79` |
+| | | | | Motion Primitives | `33` |
 
-## معماری مخزن
+---
 
-ساختار اصلی پروژه بر پایه React 18، TypeScript، Vite 6 و Tailwind CSS 4 پیاده‌سازی شده است. تمام مسیرهای برنامه با هش‌روتر بدون وابستگی (`src/lib/router.tsx`) مدیریت می‌شوند تا روی هر هاست ایستایی بدون تنظیمات بازنویسی مسیر کار کنند.
+## Tech Stack & Architecture
 
-</div>
+| Layer | Technology | Role |
+| :--- | :--- | :--- |
+| **UI & Runtime** | React `18.3` · TypeScript `5.7` | Lazy-loaded studio pages with strict type checking and `ErrorBoundary` isolation |
+| **Build & Styling** | Vite `6.1` · Tailwind CSS `4.0` | Chunked production builds, subpath `VITE_BASE` injection, and single-file IIFE bundling |
+| **Motion** | Framer Motion `11.15` | Policy-aware transitions (`MotionConfig reducedMotion`) honoring user settings |
+| **Icons** | Lucide React `0.468` | Consistent monoline iconography split into its own cacheable vendor chunk |
+| **Graphics & Audio** | WebGL (GLSL) · Web Audio API | Hardware-accelerated fragment shaders and real-time procedural PCM audio synthesis |
+| **Routing & State** | Zero-dep Hash Router · `localStorage` | Static-host portability with persisted studio preferences |
+
+### Repository Layout
 
 ```text
 jjli/
-├── design-lab/              # مخزن دانش ۱۲ شاخه‌ای (۴٬۰۵۴ فایل)
+├── .github/workflows/
+│   ├── audit.yml              # CI static analysis, build, size-limit, e2e, a11y, perf
+│   └── pages.yml              # Automated build & deploy to GitHub Pages
+├── design-lab/                # 12-pillar reference vault (4,054 files)
 ├── docs/
-│   ├── hero.svg             # بنر هدر
-│   ├── architecture.svg     # نمودار معماری
-│   └── PROJECT-MAP.fa.md    # نقشه ساختار پروژه
-├── e2e/                     # آزمون‌های سرتاسری Playwright
-├── public/                  # دارایی‌های استاتیک، فونت‌ها و تکه‌های JSON
-├── scripts/                 # اسکریپت‌های همگام‌سازی، تولید مانیفست و تست دود
+│   ├── hero.svg               # Editorial hero banner with verified stats
+│   ├── architecture.svg       # System architecture diagram
+│   └── PROJECT-MAP.fa.md      # Persian project structure map
+├── e2e/                       # Playwright end-to-end test suite
+├── public/                    # Static assets, fonts, JSON chunks, vault exports
+├── scripts/                   # Manifest generators, smoke suite, single-file builder
 ├── share/
 │   ├── jjli-home-single.html
 │   └── rtl-motion-lab-standalone.html
 ├── src/
-│   ├── App.tsx              # تقسیم کد مسیرها، ErrorBoundary و سیاست موشن
+│   ├── App.tsx                # Lazy routes, ErrorBoundary, MotionPolicy
+│   ├── main.tsx               # App entry point
+│   ├── index.css              # Tailwind v4 entry and design tokens
 │   ├── components/
-│   │   ├── IntroFilm.tsx    # انیمیشن ورود اولیه
-│   │   ├── ShaderSurface.tsx
+│   │   ├── IntroFilm.tsx      # Skippable opening sequence
 │   │   ├── MotionVisualizers.tsx
-│   │   └── RegistryLivePreviews.tsx
-│   ├── data/                # مانیفست‌های خودکار و آمارهای مخزن (toolkitStats.ts)
-│   ├── engines/             # سنتز صدا، انکودر WAV، شیدرهای GLSL و موتورهای فارسی
-│   ├── lib/                 # روتر، store، حل‌کننده فنر، دانلود و ساخت ZIP
-│   ├── pages/               # صفحات اصلی و استودیوها
-│   ├── shell/               # پوسته برنامه، ناوبری و نوار کناری
-│   └── ui/                  # اجزای پایه رابط کاربری
-├── tools/                   # ابزارهای ممیزی دسترسی‌پذیری و عملکرد
-├── vite.config.ts           # پیکربندی Vite با پشتیبانی از VITE_BASE
-└── package.json
+│   │   ├── RegistryLivePreviews.tsx
+│   │   ├── ShaderSurface.tsx  # Lifecycle-managed WebGL canvas
+│   │   └── landing/           # Landing page sections
+│   ├── data/                  # Auto-generated manifests & toolkitStats.ts
+│   ├── engines/               # soundEngine.ts, wavEncoder.mjs, shaderLab.ts,
+│   │                          # persianEngines.ts, webgpuInference.worker.ts
+│   ├── lib/                   # router.tsx, store.tsx, spring.ts, base.ts, zip.ts
+│   ├── pages/                 # Landing, Dashboard, and 7 studio pages
+│   ├── shell/                 # AppShell.tsx, RightSidebar.tsx, nav.ts
+│   └── ui/                    # kit.tsx, ErrorBoundary.tsx, Markdown.tsx, Toast.tsx
+├── tools/                     # Crawl, axe, Lighthouse, link, and PurgeCSS scripts
+├── vite.config.ts             # Multi-chunk build with injectable VITE_BASE
+├── vite.single.config.ts      # Single-file IIFE build config for file:// usage
+└── package.json               # v1.0.0 · Node 22.x
 ```
 
-<br />
+---
 
-<div dir="rtl">
+## Quick Start & Build Modes
 
-## راه‌اندازی محلی
-
-پیش‌نیاز: **Node.js `22.x`**
-
-</div>
+**Prerequisite:** Node.js `22.x`
 
 ```bash
 npm ci
 npm run dev
 ```
 
-<div dir="rtl">
+`npm run dev` runs `npm run generate` (manifest sync) and starts Vite on **`http://127.0.0.1:5173`**.
 
-سرور توسعه پس از اجرای خودکار اسکریپت‌های تولید مانیفست، روی نشانی `http://127.0.0.1:5173` بالا می‌آید.
-
-</div>
+### Build Modes
 
 ```bash
-# بیلد نسخه نهایی (پیش‌فرض مسیر ریشه /)
+# Default production build (root base "/")
 npm run build
 
-# بیلد با زیرمسیر مخصوص GitHub Pages
+# Subpath build for GitHub Pages (base "/jjli/")
 VITE_BASE=/jjli/ npm run build
 
-# پیش‌نمایش محلی بیلد تولیدی
+# Preview the production bundle locally
 npm run preview
 
-# تولید نسخه تک‌فایل آفلاین در پوشه share/
+# Standalone offline single-file HTML bundle (uses vite.single.config.ts -> share/)
 npm run single
 ```
 
-<br />
+| Script | Purpose |
+| :--- | :--- |
+| `npm run generate` | Syncs `design-lab/` and regenerates manifests, font maps, component chunks, and `toolkitStats.ts`. |
+| `npm run preview` | Serves `dist/` locally on `127.0.0.1:5173`. |
+| `npm run serve` | Runs `scripts/serve-static.mjs` for static artifact checks. |
+| `npm run chunks` | Rebuilds only the component JSON chunks. |
 
-<div dir="rtl">
+---
 
-## کیفیت و ابزارها
+## Quality & Verification Suite
 
-کنترل کیفیت پروژه در ورک‌فلوی [`.github/workflows/audit.yml`](.github/workflows/audit.yml) و اسکریپت‌های `package.json` به‌صورت لایه‌ای تعریف شده است:
-
-- **بررسی ایستا و قالب:** TypeScript (`typecheck`)، ESLint همراه با `jsx-a11y` و `react-hooks`، Stylelint، `html-validate` و Prettier.
-- **سلامت کد و اندازه باندل:** Knip برای شناسایی کدهای استفاده‌نشده، Secretlint و `size-limit` برای پایش سقف حجم باندل‌های JS و CSS.
-- **آزمون‌ها:** تست‌های واحد (`npm run test:unit`)، تست دود بیلد (`npm run smoke`) و تست‌های سرتاسری Playwright (`npm run test:e2e`).
-- **ممیزی دسترسی‌پذیری و کارایی:** `axe-core`، `pa11y-ci`، Lighthouse CI و مقایسه بصری BackstopJS.
-
-</div>
+All checks below are defined in [`package.json`](package.json) and enforced across [`.github/workflows/audit.yml`](.github/workflows/audit.yml).
 
 ```bash
-npm run health       # اجرای typecheck + eslint + build + audit:size
-npm run test:unit    # اجرای تست‌های واحد اسکریپت‌ها
-npm run smoke        # بیلد و اجرای تست دود مسیرها
-npm run test:e2e     # اجرای تست‌های Playwright
+npm run health       # typecheck + lint:eslint + build + audit:size
+npm run test:unit    # Node test runner on scripts/lib/*.test.mjs
+npm run smoke        # Build + scripts/smoke-test.mjs
+npm run test:e2e     # Playwright end-to-end tests
 ```
 
-<br />
+| Gate | Command | Tooling |
+| :--- | :--- | :--- |
+| **Type Safety** | `npm run typecheck` | TypeScript (`tsc --noEmit`) |
+| **Linting & Formatting** | `npm run lint:eslint`, `npm run lint:style`, `npm run lint:html`, `npm run lint:format` | ESLint (`react-hooks`, `jsx-a11y`), Stylelint, `html-validate`, Prettier |
+| **Dead Code & Secrets** | `npm run audit:knip`, `npm run audit:secrets`, `npm run audit:npm` | Knip, Secretlint, `npm audit --omit=dev` |
+| **Bundle Budgets** | `npm run audit:size` | Size Limit (per-chunk JS/CSS/data budgets configured in `package.json`) |
+| **E2E & Visual** | `npm run test:e2e`, `npm run visual:test` | Playwright (desktop + mobile Chromium), BackstopJS |
+| **Accessibility & Perf** | `npm run audit:axe`, `npm run a11y:pa11y`, `npm run lhci` | `axe-core`, Pa11y CI, Lighthouse CI |
 
-<div dir="rtl">
+> Note: Browser-based audits require Playwright browsers (`npm run tool:setup`). `npm run audit:semgrep` expects a local `.tooling/venv/bin/semgrep` installation.
 
-## انتشار و مجوز
+---
 
-**انتشار خودکار:** با هر پوش روی شاخه `main`، ورک‌فلوی [`.github/workflows/pages.yml`](.github/workflows/pages.yml) پروژه را با `VITE_BASE=/jjli/` می‌سازد، `dist/index.html` را به `dist/404.html` کپی می‌کند و خروجی را روی [GitHub Pages](https://amirui123.github.io/jjli/) منتشر می‌کند.
+## Deployment & License
 
-**مجوز:** در حال حاضر فایل `LICENSE` مستقلی در ریشه مخزن ثبت نشده است. فونت‌ها، رجیستری‌های کامپوننت و اسناد مهارت گردآوری‌شده در مخزن مشمول مجوزهای اصلی ناشران خود هستند.
-
-</div>
+- **GitHub Pages (Automated):** Pushing to `main` triggers [`.github/workflows/pages.yml`](.github/workflows/pages.yml), which installs with Node `22`, builds with `VITE_BASE=/jjli/`, copies `dist/index.html` to `dist/404.html` so hash routes load cleanly on any path, and publishes to **[https://amirui123.github.io/jjli/](https://amirui123.github.io/jjli/)**.
+- **Version:** `1.0.0` (matches `package.json` on `main`).
+- **License:** No root `LICENSE` file is currently defined in this repository. Vendored fonts, component registries, and skill documents remain under their respective upstream licenses.
