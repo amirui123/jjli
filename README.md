@@ -10,11 +10,21 @@
 
 Zero-backend browser workbench for Persian typography, spring physics, component registries, procedural audio, and live GLSL shaders.
 
+<p>
+  <a href="https://amirui123.github.io/jjli/"><img src="https://img.shields.io/badge/demo-github_pages-11141b?style=flat-square&logo=githubpages&logoColor=e8b33a&labelColor=090a0d" alt="Live Demo on GitHub Pages" /></a>
+  <a href="https://github.com/amirui123/jjli/actions/workflows/pages.yml"><img src="https://img.shields.io/github/actions/workflow/status/amirui123/jjli/pages.yml?branch=main&style=flat-square&label=deploy&labelColor=090a0d&color=2dd4bf" alt="GitHub Pages Deploy Status" /></a>
+  <a href="https://github.com/amirui123/jjli/actions/workflows/audit.yml"><img src="https://img.shields.io/github/actions/workflow/status/amirui123/jjli/audit.yml?branch=main&style=flat-square&label=audit&labelColor=090a0d&color=94a3b8" alt="Audit Workflow Status" /></a>
+  <img src="https://img.shields.io/badge/version-1.0.0-11141b?style=flat-square&labelColor=090a0d" alt="Version 1.0.0" />
+  <img src="https://img.shields.io/badge/node-22.x-11141b?style=flat-square&labelColor=090a0d" alt="Node 22.x" />
+</p>
+
 [Live Demo](https://amirui123.github.io/jjli/) · [Pages Workflow](https://github.com/amirui123/jjli/actions/workflows/pages.yml) · [Audit Workflow](https://github.com/amirui123/jjli/actions/workflows/audit.yml) · [Project Map (FA)](docs/PROJECT-MAP.fa.md)
 
-<p dir="rtl">آزمایشگاه موشن فارسی — میزکار مرورگری بدون بک‌اند برای رابط‌های راست‌به‌چپ</p>
+<p dir="rtl"><sub>آزمایشگاه موشن فارسی — میزکار مرورگری بدون بک‌اند برای رابط‌های راست‌به‌چپ</sub></p>
 
 </div>
+
+---
 
 ## Overview
 
@@ -24,9 +34,9 @@ All routes use a zero-dependency hash router (`src/lib/router.tsx`), so the same
 
 ---
 
-## Key Numbers
+## At a Glance
 
-Every figure below is measured automatically from the repository during `npm run generate` and stored in [`src/data/toolkitStats.ts`](src/data/toolkitStats.ts).
+Every figure below is measured automatically during `npm run generate` and written to [`src/data/toolkitStats.ts`](src/data/toolkitStats.ts).
 
 | Category | Count | Details |
 | :--- | ---: | :--- |
@@ -43,7 +53,7 @@ Every figure below is measured automatically from the repository during `npm run
 
 ## Studios & Dashboard
 
-Use the top bar, bottom dock, or `⌘K` Quick Search to jump between routes. The landing route (`#/`) plays a skippable opening sequence (`src/components/IntroFilm.tsx`) before revealing the workspace.
+Use the top bar, bottom dock, or <kbd>⌘</kbd>+<kbd>K</kbd> Quick Search to jump between routes. The landing route (`#/`) plays a skippable opening sequence (`src/components/IntroFilm.tsx`) before revealing the workspace.
 
 | Studio | Route | What You Can Do |
 | :--- | :--- | :--- |
@@ -56,9 +66,12 @@ Use the top bar, bottom dock, or `⌘K` Quick Search to jump between routes. The
 | **Shader & Engines Lab** | `#/studio/engines` | Run `26` live GLSL shaders (`ShaderSurface.tsx`) alongside Iranian validation engines (`18` banks) and RTL code auditing. |
 | **AI Studio** | `#/studio/ai` | Explore dataset recipes, prompt templates, and local WebGPU inference worker scaffolding (`src/engines/webgpuInference.worker.ts`). |
 
-### Component Registries Breakdown
+<details>
+<summary><strong>Component Registries Breakdown</strong> (12 registries · 3,160 files)</summary>
 
-Exact counts from `TOOLKIT_STATS.registries` in `src/data/toolkitStats.ts`:
+<br />
+
+Exact counts from `TOOLKIT_STATS.registries` in [`src/data/toolkitStats.ts`](src/data/toolkitStats.ts):
 
 | Registry | Files | Registry | Files | Registry | Files |
 | :--- | ---: | :--- | ---: | :--- | ---: |
@@ -67,6 +80,8 @@ Exact counts from `TOOLKIT_STATS.registries` in `src/data/toolkitStats.ts`:
 | Animate UI | `332` | React Bits | `218` | Eldora UI | `79` |
 | | | Fancy | `145` | Magic UI | `79` |
 | | | | | Motion Primitives | `33` |
+
+</details>
 
 ---
 
@@ -135,8 +150,6 @@ npm run dev
 
 `npm run dev` runs `npm run generate` (manifest sync) and starts Vite on **`http://127.0.0.1:5173`**.
 
-### Build Modes
-
 ```bash
 # Default production build (root base "/")
 npm run build
@@ -180,7 +193,7 @@ npm run test:e2e     # Playwright end-to-end tests
 | **E2E & Visual** | `npm run test:e2e`, `npm run visual:test` | Playwright (desktop + mobile Chromium), BackstopJS |
 | **Accessibility & Perf** | `npm run audit:axe`, `npm run a11y:pa11y`, `npm run lhci` | `axe-core`, Pa11y CI, Lighthouse CI |
 
-> Note: Browser-based audits require Playwright browsers (`npm run tool:setup`). `npm run audit:semgrep` expects a local `.tooling/venv/bin/semgrep` installation.
+> Browser-based audits require Playwright browsers (`npm run tool:setup`). `npm run audit:semgrep` expects a local `.tooling/venv/bin/semgrep` installation.
 
 ---
 
