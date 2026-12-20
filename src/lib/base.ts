@@ -6,7 +6,7 @@
  * served from a sub-path (GitHub Pages: /jjli/). `import.meta.env.BASE_URL` carries
  * that prefix, and this helper is the single place that applies it.
  *
- * On Vercel BASE_URL is "/", so `publicUrl` is a no-op there.
+ * In local dev BASE_URL is "/", so `publicUrl` is a no-op there.
  */
 /* `import.meta.env` only exists in a Vite build; the esbuild-based test harness
    has no env object, so read it defensively instead of throwing. */
