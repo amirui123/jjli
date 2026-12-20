@@ -1,317 +1,171 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 540" width="100%" height="100%" role="img" aria-label="آزمایشگاه موشن فارسی — RTL Motion Lab">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 480" width="1200" height="480" fill="none">
   <defs>
-    <linearGradient id="bg-canvas" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#05060A" />
-      <stop offset="50%" stop-color="#090B12" />
-      <stop offset="100%" stop-color="#06070B" />
-    </linearGradient>
-
-    <radialGradient id="glow-amber" cx="78%" cy="22%" r="48%">
-      <stop offset="0%" stop-color="#E8B33A" stop-opacity="0.22" />
-      <stop offset="55%" stop-color="#E8B33A" stop-opacity="0.05" />
-      <stop offset="100%" stop-color="#E8B33A" stop-opacity="0" />
+    <radialGradient id="glowGold" cx="14%" cy="18%" r="48%">
+      <stop offset="0%" stop-color="#e8b33a" stop-opacity="0.14"/>
+      <stop offset="55%" stop-color="#e8b33a" stop-opacity="0.03"/>
+      <stop offset="100%" stop-color="#090a0d" stop-opacity="0"/>
     </radialGradient>
-
-    <radialGradient id="glow-cyan" cx="22%" cy="75%" r="50%">
-      <stop offset="0%" stop-color="#22D3EE" stop-opacity="0.18" />
-      <stop offset="55%" stop-color="#22D3EE" stop-opacity="0.04" />
-      <stop offset="100%" stop-color="#22D3EE" stop-opacity="0" />
+    <radialGradient id="glowCyan" cx="88%" cy="76%" r="46%">
+      <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.12"/>
+      <stop offset="55%" stop-color="#22d3ee" stop-opacity="0.02"/>
+      <stop offset="100%" stop-color="#090a0d" stop-opacity="0"/>
     </radialGradient>
-
-    <radialGradient id="glow-violet" cx="50%" cy="50%" r="42%">
-      <stop offset="0%" stop-color="#A78BFA" stop-opacity="0.12" />
-      <stop offset="100%" stop-color="#A78BFA" stop-opacity="0" />
-    </radialGradient>
-
-    <linearGradient id="border-shine" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#E8B33A" stop-opacity="0.45" />
-      <stop offset="35%" stop-color="#232634" stop-opacity="0.8" />
-      <stop offset="70%" stop-color="#232634" stop-opacity="0.8" />
-      <stop offset="100%" stop-color="#22D3EE" stop-opacity="0.45" />
+    <linearGradient id="springFill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#22d3ee" stop-opacity="0"/>
     </linearGradient>
-
-    <linearGradient id="card-surface" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#11141E" stop-opacity="0.92" />
-      <stop offset="100%" stop-color="#0B0D14" stop-opacity="0.96" />
+    <linearGradient id="springStroke" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#22d3ee"/>
+      <stop offset="65%" stop-color="#2dd4bf"/>
+      <stop offset="100%" stop-color="#e8b33a"/>
     </linearGradient>
-
-    <linearGradient id="gold-grad" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#FDE68A" />
-      <stop offset="50%" stop-color="#E8B33A" />
-      <stop offset="100%" stop-color="#F59E0B" />
+    <linearGradient id="hairline" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.02"/>
+      <stop offset="50%" stop-color="#ffffff" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.02"/>
     </linearGradient>
-
-    <linearGradient id="cyan-grad" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#67E8F9" />
-      <stop offset="100%" stop-color="#22D3EE" />
-    </linearGradient>
-
-    <linearGradient id="spring-fill" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#22D3EE" stop-opacity="0.28" />
-      <stop offset="100%" stop-color="#22D3EE" stop-opacity="0.0" />
-    </linearGradient>
-
-    <pattern id="arch-grid" width="40" height="40" patternUnits="userSpaceOnUse">
-      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#FFFFFF" stroke-width="0.6" stroke-opacity="0.04" />
-    </pattern>
-
-    <pattern id="sub-grid" width="200" height="200" patternUnits="userSpaceOnUse">
-      <path d="M 200 0 L 0 0 0 200" fill="none" stroke="#FFFFFF" stroke-width="0.8" stroke-opacity="0.07" />
-    </pattern>
+    <clipPath id="frameClip">
+      <rect x="1" y="1" width="1198" height="478" rx="18"/>
+    </clipPath>
   </defs>
 
-  <!-- Outer Frame -->
-  <rect x="4" y="4" width="1192" height="532" rx="24" fill="url(#bg-canvas)" stroke="url(#border-shine)" stroke-width="1.5" />
+  <g clip-path="url(#frameClip)">
+    <!-- Canvas -->
+    <rect x="0" y="0" width="1200" height="480" fill="#090a0d"/>
+    <rect x="0" y="0" width="1200" height="480" fill="url(#glowGold)"/>
+    <rect x="0" y="0" width="1200" height="480" fill="url(#glowCyan)"/>
 
-  <!-- Ambient Mesh Glows -->
-  <rect x="4" y="4" width="1192" height="532" rx="24" fill="url(#glow-amber)" />
-  <rect x="4" y="4" width="1192" height="532" rx="24" fill="url(#glow-cyan)" />
-  <rect x="4" y="4" width="1192" height="532" rx="24" fill="url(#glow-violet)" />
-
-  <!-- Architectural Grids -->
-  <rect x="4" y="4" width="1192" height="532" rx="24" fill="url(#arch-grid)" />
-  <rect x="4" y="4" width="1192" height="532" rx="24" fill="url(#sub-grid)" />
-
-  <!-- Top Telemetry Chrome Bar -->
-  <path d="M 4 28 Q 4 4 28 4 L 1172 4 Q 1196 4 1196 28 L 1196 52 L 4 52 Z" fill="#0B0D14" fill-opacity="0.85" />
-  <line x1="4" y1="52" x2="1196" y2="52" stroke="#232634" stroke-width="1" />
-
-  <!-- Window Controls -->
-  <circle cx="32" cy="28" r="5.5" fill="#FB7185" fill-opacity="0.8" />
-  <circle cx="50" cy="28" r="5.5" fill="#E8B33A" fill-opacity="0.8" />
-  <circle cx="68" cy="28" r="5.5" fill="#34D399" fill-opacity="0.8" />
-
-  <!-- Left Telemetry Tag -->
-  <text x="94" y="33" fill="#8A8F98" font-family="'SF Mono', 'JetBrains Mono', Consolas, monospace" font-size="12" letter-spacing="0.8">
-    RTL MOTION LAB // STUDIO OS v1.0
-  </text>
-
-  <!-- Center URL Pill -->
-  <rect x="440" y="14" width="320" height="28" rx="14" fill="#121521" stroke="#25293A" stroke-width="1" />
-  <circle cx="460" cy="28" r="4" fill="#34D399" />
-  <text x="605" y="32" text-anchor="middle" fill="#D0D6E0" font-family="'SF Mono', 'JetBrains Mono', Consolas, monospace" font-size="12">
-    amirui123.github.io/jjli
-  </text>
-
-  <!-- Right Telemetry Status -->
-  <text x="1168" y="33" text-anchor="end" fill="#E8B33A" font-family="'SF Mono', 'JetBrains Mono', Consolas, monospace" font-size="11.5" letter-spacing="0.6">
-    100% CLIENT-SIDE · ZERO SERVER · 60 FPS
-  </text>
-
-  <!-- =======================================================================
-       RIGHT COLUMN: HERO BRAND, VALUE PROPOSITION & METRICS
-       ======================================================================= -->
-  <!-- Eyebrow Badge -->
-  <rect x="830" y="82" width="318" height="32" rx="16" fill="#17151C" stroke="#E8B33A" stroke-opacity="0.45" stroke-width="1" />
-  <circle cx="850" cy="98" r="4.5" fill="#E8B33A" />
-  <text x="864" y="103" fill="#FDE68A" font-family="'SF Mono', Consolas, monospace" font-size="11.5" font-weight="700">
-    6-ACT CINEMA INTRO · 11-PILLAR VAULT
-  </text>
-
-  <!-- Main Headline (English + Persian Calligraphic Specimen) -->
-  <text x="830" y="156" fill="#F7F8F8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="38" font-weight="800">
-    RTL Motion Lab
-  </text>
-  <text x="830" y="198" fill="url(#gold-grad)" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="24" font-weight="800">
-    Motion, Typography &amp; Shader OS
-  </text>
-  <text x="1148" y="242" text-anchor="end" direction="rtl" fill="#FDE68A" font-family="Vazirmatn, 'IRANSansX', Tahoma, sans-serif" font-size="20" font-weight="700">
-    «در امتدادِ نور، هر خط جان می‌گیرد»
-  </text>
-
-  <!-- Subtitle Description -->
-  <text x="830" y="276" fill="#A2A9B8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="13.5" font-weight="400">
-    Zero-backend browser workbench for native RTL interfaces,
-  </text>
-  <text x="830" y="298" fill="#8A8F98" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="13.5" font-weight="400">
-    analytical spring physics, WebGL shaders &amp; procedural audio.
-  </text>
-
-  <!-- 2x2 Key Counter Bento on the Right -->
-  <!-- Counter 1: Vault Files -->
-  <rect x="996" y="330" width="152" height="74" rx="14" fill="url(#card-surface)" stroke="#232634" stroke-width="1" />
-  <line x1="1016" y1="330" x2="1128" y2="330" stroke="#E8B33A" stroke-width="2" stroke-opacity="0.7" />
-  <text x="1012" y="364" fill="#F7F8F8" font-family="'SF Mono', Consolas, monospace" font-size="24" font-weight="700">4,037</text>
-  <text x="1012" y="388" fill="#949BA8" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="12">Design-Lab Vault Files</text>
-
-  <!-- Counter 2: Components -->
-  <rect x="830" y="330" width="152" height="74" rx="14" fill="url(#card-surface)" stroke="#232634" stroke-width="1" />
-  <line x1="850" y1="330" x2="962" y2="330" stroke="#5EEAD4" stroke-width="2" stroke-opacity="0.7" />
-  <text x="846" y="364" fill="#F7F8F8" font-family="'SF Mono', Consolas, monospace" font-size="24" font-weight="700">4,199</text>
-  <text x="846" y="388" fill="#949BA8" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="12">Real TSX Components</text>
-
-  <!-- Counter 3: Fonts & Brands -->
-  <rect x="996" y="416" width="152" height="74" rx="14" fill="url(#card-surface)" stroke="#232634" stroke-width="1" />
-  <line x1="1016" y1="416" x2="1128" y2="416" stroke="#A78BFA" stroke-width="2" stroke-opacity="0.7" />
-  <text x="1012" y="450" fill="#F7F8F8" font-family="'SF Mono', Consolas, monospace" font-size="24" font-weight="700">50 + 84</text>
-  <text x="1012" y="474" fill="#949BA8" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="12">Fonts &amp; Brand Systems</text>
-
-  <!-- Counter 4: Sounds & Shaders -->
-  <rect x="830" y="416" width="152" height="74" rx="14" fill="url(#card-surface)" stroke="#232634" stroke-width="1" />
-  <line x1="850" y1="416" x2="962" y2="416" stroke="#FB7185" stroke-width="2" stroke-opacity="0.7" />
-  <text x="846" y="450" fill="#F7F8F8" font-family="'SF Mono', Consolas, monospace" font-size="24" font-weight="700">285 + 18</text>
-  <text x="846" y="474" fill="#949BA8" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="12">Audio Synths &amp; Shaders</text>
-
-  <!-- =======================================================================
-       LEFT & CENTER STUDIO TELEMETRY CARDS (LIVE WORKBENCH PREVIEW)
-       ======================================================================= -->
-
-  <!-- CARD 1: SPRING PHYSICS SOLVER (TOP LEFT) -->
-  <g transform="translate(48, 78)">
-    <rect x="0" y="0" width="440" height="216" rx="18" fill="url(#card-surface)" stroke="#25293A" stroke-width="1.2" />
-    <!-- Card Header -->
-    <circle cx="24" cy="26" r="5" fill="#22D3EE" />
-    <text x="38" y="30" fill="#E2E8F0" font-family="'SF Mono', Consolas, monospace" font-size="12" font-weight="700">
-      STUDIO // MOTION PHYSICS
-    </text>
-    <text x="416" y="30" text-anchor="end" direction="rtl" fill="#22D3EE" font-family="Vazirmatn, Tahoma, sans-serif" font-size="12.5" font-weight="600">
-      شبیه‌ساز عددی فنر
-    </text>
-    <line x1="16" y1="46" x2="424" y2="46" stroke="#1E2231" stroke-width="1" />
-
-    <!-- Target Equilibrium Line -->
-    <line x1="28" y1="112" x2="412" y2="112" stroke="#E8B33A" stroke-width="1" stroke-dasharray="4 4" stroke-opacity="0.55" />
-    <text x="410" y="104" text-anchor="end" fill="#E8B33A" font-family="'SF Mono', Consolas, monospace" font-size="10" opacity="0.85">
-      target = 1.00
-    </text>
-
-    <!-- Underdamped Spring Curve Area + Stroke -->
-    <path d="M 28 168 C 62 168, 78 64, 114 68 C 150 72, 166 132, 202 126 C 238 120, 256 104, 294 109 C 332 114, 360 112, 412 112 L 412 168 Z" fill="url(#spring-fill)" />
-    <path d="M 28 168 C 62 168, 78 64, 114 68 C 150 72, 166 132, 202 126 C 238 120, 256 104, 294 109 C 332 114, 360 112, 412 112" fill="none" stroke="url(#cyan-grad)" stroke-width="3" stroke-linecap="round" />
-
-    <!-- Peak Overshoot Marker -->
-    <circle cx="114" cy="68" r="5" fill="#0B0D14" stroke="#22D3EE" stroke-width="2.5" />
-    <rect x="126" y="54" width="110" height="22" rx="6" fill="#131826" stroke="#22D3EE" stroke-opacity="0.4" stroke-width="1" />
-    <text x="181" y="69" text-anchor="middle" fill="#67E8F9" font-family="'SF Mono', Consolas, monospace" font-size="10.5">
-      overshoot +24%
-    </text>
-
-    <!-- Settling Point Marker -->
-    <circle cx="294" cy="109" r="4" fill="#E8B33A" />
-
-    <!-- Bottom Telemetry Readout -->
-    <rect x="18" y="176" width="404" height="28" rx="8" fill="#090B11" stroke="#1B1F2E" stroke-width="1" />
-    <text x="30" y="194" fill="#94A3B8" font-family="'SF Mono', Consolas, monospace" font-size="11">
-      stiffness: <tspan fill="#F8FAFC">280</tspan> · damping: <tspan fill="#F8FAFC">18</tspan> · ζ: <tspan fill="#22D3EE">0.54</tspan> · settle: <tspan fill="#E8B33A">410ms</tspan>
-    </text>
-  </g>
-
-  <!-- CARD 2: TYPOGRAPHY & VARIABLE AXIS LAB (TOP CENTER-LEFT) -->
-  <g transform="translate(506, 78)">
-    <rect x="0" y="0" width="296" height="216" rx="18" fill="url(#card-surface)" stroke="#25293A" stroke-width="1.2" />
-    <circle cx="24" cy="26" r="5" fill="#E8B33A" />
-    <text x="38" y="30" fill="#E2E8F0" font-family="'SF Mono', Consolas, monospace" font-size="12" font-weight="700">
-      STUDIO // FONTS
-    </text>
-    <text x="274" y="30" text-anchor="end" direction="rtl" fill="#E8B33A" font-family="Vazirmatn, Tahoma, sans-serif" font-size="12.5" font-weight="600">
-      ۵۰ خانواده · ۹۷ فایل
-    </text>
-    <line x1="16" y1="46" x2="280" y2="46" stroke="#1E2231" stroke-width="1" />
-
-    <!-- Specimen Display Box -->
-    <rect x="18" y="58" width="260" height="84" rx="12" fill="#090B11" stroke="#1E2231" stroke-width="1" />
-    <!-- Baseline & x-height guides -->
-    <line x1="26" y1="82" x2="270" y2="82" stroke="#E8B33A" stroke-width="0.7" stroke-dasharray="3 3" stroke-opacity="0.4" />
-    <line x1="26" y1="120" x2="270" y2="120" stroke="#22D3EE" stroke-width="0.7" stroke-dasharray="3 3" stroke-opacity="0.4" />
-    <text x="148" y="114" text-anchor="middle" direction="rtl" fill="#F8FAFC" font-family="Vazirmatn, 'IRANSansX', Tahoma, sans-serif" font-size="31" font-weight="800">
-      نستعلیق · وزیرمتن
-    </text>
-
-    <!-- Variable Font Axis Sliders -->
-    <text x="22" y="164" fill="#8A8F98" font-family="'SF Mono', Consolas, monospace" font-size="11">wght: 750</text>
-    <rect x="96" y="156" width="180" height="6" rx="3" fill="#1A1E2C" />
-    <rect x="96" y="156" width="136" height="6" rx="3" fill="url(#gold-grad)" />
-    <circle cx="232" cy="159" r="6" fill="#FDE68A" stroke="#090B11" stroke-width="2" />
-
-    <text x="22" y="192" fill="#8A8F98" font-family="'SF Mono', Consolas, monospace" font-size="11">wdth: 112</text>
-    <rect x="96" y="184" width="180" height="6" rx="3" fill="#1A1E2C" />
-    <rect x="96" y="184" width="104" height="6" rx="3" fill="url(#cyan-grad)" />
-    <circle cx="200" cy="187" r="6" fill="#67E8F9" stroke="#090B11" stroke-width="2" />
-  </g>
-
-  <!-- CARD 3: PROCEDURAL WEB AUDIO SYNTH & SHADER LAB (BOTTOM LEFT) -->
-  <g transform="translate(48, 310)">
-    <rect x="0" y="0" width="440" height="180" rx="18" fill="url(#card-surface)" stroke="#25293A" stroke-width="1.2" />
-    <circle cx="24" cy="26" r="5" fill="#FB7185" />
-    <text x="38" y="30" fill="#E2E8F0" font-family="'SF Mono', Consolas, monospace" font-size="12" font-weight="700">
-      STUDIO // PROCEDURAL AUDIO SYNTH
-    </text>
-    <text x="416" y="30" text-anchor="end" direction="rtl" fill="#FB7185" font-family="Vazirmatn, Tahoma, sans-serif" font-size="12.5" font-weight="600">
-      ۲۸۵ رسیپی صدای رویه‌ای · خروجی WAV
-    </text>
-    <line x1="16" y1="46" x2="424" y2="46" stroke="#1E2231" stroke-width="1" />
-
-    <!-- Symmetrical Synth Waveform Bars -->
-    <g transform="translate(28, 106)" fill="#FB7185">
-      <rect x="0"   y="-8"  width="5" height="16" rx="2.5" opacity="0.45" />
-      <rect x="12"  y="-14" width="5" height="28" rx="2.5" opacity="0.6" />
-      <rect x="24"  y="-24" width="5" height="48" rx="2.5" opacity="0.75" />
-      <rect x="36"  y="-36" width="5" height="72" rx="2.5" opacity="0.95" />
-      <rect x="48"  y="-42" width="5" height="84" rx="2.5" fill="#F43F5E" />
-      <rect x="60"  y="-32" width="5" height="64" rx="2.5" opacity="0.9" />
-      <rect x="72"  y="-22" width="5" height="44" rx="2.5" opacity="0.75" />
-      <rect x="84"  y="-28" width="5" height="56" rx="2.5" opacity="0.85" />
-      <rect x="96"  y="-38" width="5" height="76" rx="2.5" fill="#E8B33A" />
-      <rect x="108" y="-30" width="5" height="60" rx="2.5" fill="#E8B33A" opacity="0.85" />
-      <rect x="120" y="-18" width="5" height="36" rx="2.5" opacity="0.7" />
-      <rect x="132" y="-25" width="5" height="50" rx="2.5" opacity="0.8" />
-      <rect x="144" y="-34" width="5" height="68" rx="2.5" fill="#A78BFA" />
-      <rect x="156" y="-26" width="5" height="52" rx="2.5" fill="#A78BFA" opacity="0.85" />
-      <rect x="168" y="-16" width="5" height="32" rx="2.5" opacity="0.65" />
-      <rect x="180" y="-22" width="5" height="44" rx="2.5" opacity="0.75" />
-      <rect x="192" y="-30" width="5" height="60" rx="2.5" fill="#22D3EE" />
-      <rect x="204" y="-36" width="5" height="72" rx="2.5" fill="#22D3EE" />
-      <rect x="216" y="-24" width="5" height="48" rx="2.5" fill="#22D3EE" opacity="0.8" />
-      <rect x="228" y="-15" width="5" height="30" rx="2.5" opacity="0.65" />
-      <rect x="240" y="-20" width="5" height="40" rx="2.5" opacity="0.7" />
-      <rect x="252" y="-28" width="5" height="56" rx="2.5" fill="#5EEAD4" opacity="0.9" />
-      <rect x="264" y="-18" width="5" height="36" rx="2.5" opacity="0.7" />
-      <rect x="276" y="-12" width="5" height="24" rx="2.5" opacity="0.55" />
-      <rect x="288" y="-22" width="5" height="44" rx="2.5" opacity="0.75" />
-      <rect x="300" y="-16" width="5" height="32" rx="2.5" opacity="0.6" />
-      <rect x="312" y="-10" width="5" height="20" rx="2.5" opacity="0.5" />
-      <rect x="324" y="-14" width="5" height="28" rx="2.5" opacity="0.6" />
-      <rect x="336" y="-8"  width="5" height="16" rx="2.5" opacity="0.45" />
-      <rect x="348" y="-6"  width="5" height="12" rx="2.5" opacity="0.35" />
-      <rect x="360" y="-4"  width="5" height="8"  rx="2"   opacity="0.25" />
-      <rect x="372" y="-3"  width="5" height="6"  rx="2"   opacity="0.2" />
+    <!-- Subtle hairline grid -->
+    <g stroke="#ffffff" stroke-opacity="0.028" stroke-width="1">
+      <line x1="64" y1="0" x2="64" y2="480"/>
+      <line x1="128" y1="0" x2="128" y2="480"/>
+      <line x1="192" y1="0" x2="192" y2="480"/>
+      <line x1="256" y1="0" x2="256" y2="480"/>
+      <line x1="320" y1="0" x2="320" y2="480"/>
+      <line x1="384" y1="0" x2="384" y2="480"/>
+      <line x1="448" y1="0" x2="448" y2="480"/>
+      <line x1="512" y1="0" x2="512" y2="480"/>
+      <line x1="576" y1="0" x2="576" y2="480"/>
+      <line x1="640" y1="0" x2="640" y2="480"/>
+      <line x1="704" y1="0" x2="704" y2="480"/>
+      <line x1="768" y1="0" x2="768" y2="480"/>
+      <line x1="832" y1="0" x2="832" y2="480"/>
+      <line x1="896" y1="0" x2="896" y2="480"/>
+      <line x1="960" y1="0" x2="960" y2="480"/>
+      <line x1="1024" y1="0" x2="1024" y2="480"/>
+      <line x1="1088" y1="0" x2="1088" y2="480"/>
+      <line x1="1152" y1="0" x2="1152" y2="480"/>
+      <line x1="0" y1="64" x2="1200" y2="64"/>
+      <line x1="0" y1="128" x2="1200" y2="128"/>
+      <line x1="0" y1="192" x2="1200" y2="192"/>
+      <line x1="0" y1="256" x2="1200" y2="256"/>
+      <line x1="0" y1="320" x2="1200" y2="320"/>
+      <line x1="0" y1="384" x2="1200" y2="384"/>
+      <line x1="0" y1="448" x2="1200" y2="448"/>
     </g>
 
-    <text x="28" y="164" fill="#8A8F98" font-family="'SF Mono', Consolas, monospace" font-size="11">
-      WebAudio API · 85 Layered + 200 Synth · Zero MP3 Assets
-    </text>
+    <!-- Eyebrow pill -->
+    <rect x="64" y="52" width="234" height="28" rx="14" fill="#11141b" stroke="#ffffff" stroke-opacity="0.1"/>
+    <circle cx="80" cy="66" r="3.5" fill="#e8b33a"/>
+    <text x="93" y="70" fill="#cbd5e1" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="600" letter-spacing="0.9">BROWSER WORKBENCH · RTL</text>
+
+    <!-- Title & value proposition (English-only for crisp GitHub SVG shaping) -->
+    <text x="64" y="132" fill="#f8fafc" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="52" font-weight="700" letter-spacing="-1.6">RTL Motion Lab</text>
+    <text x="64" y="168" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="17" font-weight="400">Persian typography, spring physics, component registries,</text>
+    <text x="64" y="192" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="17" font-weight="400">procedural Web Audio, and live GLSL shaders — zero backend.</text>
+    <text x="64" y="222" fill="#64748b" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12">v1.0.0  ·  React 18  ·  TypeScript  ·  Vite 6  ·  Tailwind CSS 4</text>
+
+    <!-- Card A: Spring Physics ODE -->
+    <rect x="730" y="52" width="206" height="172" rx="14" fill="#0e1116" fill-opacity="0.9" stroke="#ffffff" stroke-opacity="0.09"/>
+    <text x="748" y="76" fill="#cbd5e1" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" font-weight="600" letter-spacing="0.8">SPRING RESPONSE</text>
+    <text x="748" y="94" fill="#64748b" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5">k=220  c=18  m=1.0</text>
+    <!-- Settling reference line -->
+    <line x1="748" y1="134" x2="918" y2="134" stroke="#ffffff" stroke-opacity="0.14" stroke-width="1" stroke-dasharray="3 4"/>
+    <line x1="748" y1="182" x2="918" y2="182" stroke="#ffffff" stroke-opacity="0.08" stroke-width="1"/>
+    <!-- Damped harmonic curve -->
+    <path d="M 748.0 182.0 L 750.4 181.0 L 752.7 178.3 L 755.1 174.4 L 757.4 169.7 L 759.8 164.7 L 762.2 159.5 L 764.5 154.5 L 766.9 149.8 L 769.2 145.6 L 771.6 141.8 L 774.0 138.6 L 776.3 136.0 L 778.7 133.9 L 781.1 132.2 L 783.4 131.1 L 785.8 130.3 L 788.1 129.8 L 790.5 129.6 L 792.9 129.7 L 795.2 129.9 L 797.6 130.2 L 799.9 130.6 L 802.3 131.1 L 804.7 131.6 L 807.0 132.0 L 809.4 132.4 L 811.8 132.8 L 814.1 133.2 L 816.5 133.5 L 818.8 133.8 L 821.2 134.0 L 823.6 134.1 L 825.9 134.2 L 828.3 134.3 L 830.6 134.4 L 833.0 134.4 L 835.4 134.4 L 837.7 134.4 L 840.1 134.4 L 842.4 134.3 L 844.8 134.3 L 847.2 134.2 L 849.5 134.2 L 851.9 134.2 L 854.2 134.1 L 856.6 134.1 L 859.0 134.1 L 861.3 134.0 L 863.7 134.0 L 866.1 134.0 L 868.4 134.0 L 870.8 134.0 L 873.1 134.0 L 875.5 134.0 L 877.9 134.0 L 880.2 134.0 L 882.6 134.0 L 884.9 134.0 L 887.3 134.0 L 889.7 134.0 L 892.0 134.0 L 894.4 134.0 L 896.8 134.0 L 899.1 134.0 L 901.5 134.0 L 903.8 134.0 L 906.2 134.0 L 908.6 134.0 L 910.9 134.0 L 913.3 134.0 L 915.6 134.0 L 918.0 134.0 L 918.0 182.0 L 748.0 182.0 Z" fill="url(#springFill)"/>
+    <path d="M 748.0 182.0 L 750.4 181.0 L 752.7 178.3 L 755.1 174.4 L 757.4 169.7 L 759.8 164.7 L 762.2 159.5 L 764.5 154.5 L 766.9 149.8 L 769.2 145.6 L 771.6 141.8 L 774.0 138.6 L 776.3 136.0 L 778.7 133.9 L 781.1 132.2 L 783.4 131.1 L 785.8 130.3 L 788.1 129.8 L 790.5 129.6 L 792.9 129.7 L 795.2 129.9 L 797.6 130.2 L 799.9 130.6 L 802.3 131.1 L 804.7 131.6 L 807.0 132.0 L 809.4 132.4 L 811.8 132.8 L 814.1 133.2 L 816.5 133.5 L 818.8 133.8 L 821.2 134.0 L 823.6 134.1 L 825.9 134.2 L 828.3 134.3 L 830.6 134.4 L 833.0 134.4 L 835.4 134.4 L 837.7 134.4 L 840.1 134.4 L 842.4 134.3 L 844.8 134.3 L 847.2 134.2 L 849.5 134.2 L 851.9 134.2 L 854.2 134.1 L 856.6 134.1 L 859.0 134.1 L 861.3 134.0 L 863.7 134.0 L 866.1 134.0 L 868.4 134.0 L 870.8 134.0 L 873.1 134.0 L 875.5 134.0 L 877.9 134.0 L 880.2 134.0 L 882.6 134.0 L 884.9 134.0 L 887.3 134.0 L 889.7 134.0 L 892.0 134.0 L 894.4 134.0 L 896.8 134.0 L 899.1 134.0 L 901.5 134.0 L 903.8 134.0 L 906.2 134.0 L 908.6 134.0 L 910.9 134.0 L 913.3 134.0 L 915.6 134.0 L 918.0 134.0" stroke="url(#springStroke)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    <circle cx="783.4" cy="131.1" r="3.5" fill="#22d3ee"/>
+    <text x="748" y="208" fill="#64748b" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5">zeta 0.61</text>
+    <text x="918" y="208" text-anchor="end" fill="#2dd4bf" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5">peak +9.1%</text>
+
+    <!-- Card B: Procedural Audio -->
+    <rect x="952" y="52" width="184" height="172" rx="14" fill="#0e1116" fill-opacity="0.9" stroke="#ffffff" stroke-opacity="0.09"/>
+    <text x="970" y="76" fill="#cbd5e1" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" font-weight="600" letter-spacing="0.8">WEB AUDIO SYNTH</text>
+    <text x="970" y="94" fill="#64748b" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5">16-bit PCM · zero MP3</text>
+    <!-- Waveform bars -->
+    <rect x="971.0" y="143.0" width="3.5" height="10" rx="1.75" fill="#475569" opacity="0.65"/>
+    <rect x="978.0" y="139.0" width="3.5" height="18" rx="1.75" fill="#475569" opacity="0.65"/>
+    <rect x="984.9" y="141.0" width="3.5" height="14" rx="1.75" fill="#475569" opacity="0.65"/>
+    <rect x="991.9" y="134.0" width="3.5" height="28" rx="1.75" fill="#2dd4bf" opacity="0.72"/>
+    <rect x="998.8" y="137.0" width="3.5" height="22" rx="1.75" fill="#2dd4bf" opacity="0.72"/>
+    <rect x="1005.8" y="127.0" width="3.5" height="42" rx="1.75" fill="#2dd4bf" opacity="0.72"/>
+    <rect x="1012.7" y="131.0" width="3.5" height="34" rx="1.75" fill="#e8b33a" opacity="0.92"/>
+    <rect x="1019.7" y="121.0" width="3.5" height="54" rx="1.75" fill="#e8b33a" opacity="0.92"/>
+    <rect x="1026.6" y="128.0" width="3.5" height="40" rx="1.75" fill="#e8b33a" opacity="0.92"/>
+    <rect x="1033.6" y="117.0" width="3.5" height="62" rx="1.75" fill="#e8b33a" opacity="0.92"/>
+    <rect x="1040.5" y="124.0" width="3.5" height="48" rx="1.75" fill="#e8b33a" opacity="0.92"/>
+    <rect x="1047.5" y="119.0" width="3.5" height="58" rx="1.75" fill="#e8b33a" opacity="0.92"/>
+    <rect x="1054.4" y="130.0" width="3.5" height="36" rx="1.75" fill="#e8b33a" opacity="0.92"/>
+    <rect x="1061.4" y="125.0" width="3.5" height="46" rx="1.75" fill="#2dd4bf" opacity="0.72"/>
+    <rect x="1068.3" y="133.0" width="3.5" height="30" rx="1.75" fill="#2dd4bf" opacity="0.72"/>
+    <rect x="1075.3" y="129.0" width="3.5" height="38" rx="1.75" fill="#2dd4bf" opacity="0.72"/>
+    <rect x="1082.2" y="136.0" width="3.5" height="24" rx="1.75" fill="#475569" opacity="0.65"/>
+    <rect x="1089.2" y="133.0" width="3.5" height="30" rx="1.75" fill="#475569" opacity="0.65"/>
+    <rect x="1096.1" y="139.0" width="3.5" height="18" rx="1.75" fill="#475569" opacity="0.65"/>
+    <rect x="1103.1" y="137.0" width="3.5" height="22" rx="1.75" fill="#475569" opacity="0.65"/>
+    <rect x="1110.0" y="142.0" width="3.5" height="12" rx="1.75" fill="#475569" opacity="0.65"/>
+    <rect x="1117.0" y="140.0" width="3.5" height="16" rx="1.75" fill="#475569" opacity="0.65"/>
+    <text x="970" y="208" fill="#64748b" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5">291 synths</text>
+    <text x="1118" y="208" text-anchor="end" fill="#e8b33a" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5">.wav export</text>
+
+    <!-- Section divider -->
+    <rect x="64" y="250" width="1072" height="1" fill="url(#hairline)"/>
+
+    <!-- Metrics header -->
+    <text x="64" y="276" fill="#64748b" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" font-weight="600" letter-spacing="1.1">VERIFIED TOOLKIT INVENTORY</text>
+    <text x="1136" y="276" text-anchor="end" fill="#475569" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5">src/data/toolkitStats.ts</text>
+
+    <!-- Row 1: 4 tiles -->
+    <g>
+      <rect x="64" y="292" width="256" height="68" rx="12" fill="#0e1116" fill-opacity="0.85" stroke="#ffffff" stroke-opacity="0.08"/>
+      <text x="84" y="324" fill="#f8fafc" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="24" font-weight="700" letter-spacing="-0.6">4,054</text>
+      <text x="84" y="345" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="12">Design-Lab Files · 12 Pillars</text>
+    </g>
+    <g>
+      <rect x="336" y="292" width="256" height="68" rx="12" fill="#0e1116" fill-opacity="0.85" stroke="#ffffff" stroke-opacity="0.08"/>
+      <text x="356" y="324" fill="#f8fafc" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="24" font-weight="700" letter-spacing="-0.6">3,160</text>
+      <text x="356" y="345" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="12">Component Sources · 12 Registries</text>
+    </g>
+    <g>
+      <rect x="608" y="292" width="256" height="68" rx="12" fill="#0e1116" fill-opacity="0.85" stroke="#ffffff" stroke-opacity="0.08"/>
+      <text x="628" y="324" fill="#f8fafc" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="24" font-weight="700" letter-spacing="-0.6">291</text>
+      <text x="628" y="345" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="12">Procedural Audio Synths</text>
+    </g>
+    <g>
+      <rect x="880" y="292" width="256" height="68" rx="12" fill="#0e1116" fill-opacity="0.85" stroke="#ffffff" stroke-opacity="0.08"/>
+      <text x="900" y="324" fill="#f8fafc" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="24" font-weight="700" letter-spacing="-0.6">93</text>
+      <text x="900" y="345" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="12">Font Families · FA / AR / EN</text>
+    </g>
+
+    <!-- Row 2: 3 tiles -->
+    <g>
+      <rect x="64" y="374" width="346" height="68" rx="12" fill="#0e1116" fill-opacity="0.85" stroke="#ffffff" stroke-opacity="0.08"/>
+      <text x="84" y="406" fill="#e8b33a" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="24" font-weight="700" letter-spacing="-0.6">182</text>
+      <text x="84" y="427" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="12">Curated Engineering Skill Docs (SKILL.md)</text>
+    </g>
+    <g>
+      <rect x="426" y="374" width="346" height="68" rx="12" fill="#0e1116" fill-opacity="0.85" stroke="#ffffff" stroke-opacity="0.08"/>
+      <text x="446" y="406" fill="#2dd4bf" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="24" font-weight="700" letter-spacing="-0.6">84</text>
+      <text x="446" y="427" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="12">Brand Design Systems (DESIGN.md)</text>
+    </g>
+    <g>
+      <rect x="788" y="374" width="348" height="68" rx="12" fill="#0e1116" fill-opacity="0.85" stroke="#ffffff" stroke-opacity="0.08"/>
+      <text x="808" y="406" fill="#a78bfa" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="24" font-weight="700" letter-spacing="-0.6">26</text>
+      <text x="808" y="427" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="12">Live GLSL WebGL Shaders &amp; RTL Audit</text>
+    </g>
   </g>
 
-  <!-- CARD 4: VAULT & RTL AUDITOR (BOTTOM CENTER-LEFT) -->
-  <g transform="translate(506, 310)">
-    <rect x="0" y="0" width="296" height="180" rx="18" fill="url(#card-surface)" stroke="#25293A" stroke-width="1.2" />
-    <circle cx="24" cy="26" r="5" fill="#A78BFA" />
-    <text x="38" y="30" fill="#E2E8F0" font-family="'SF Mono', Consolas, monospace" font-size="12" font-weight="700">
-      STUDIO // VAULT &amp; RTL
-    </text>
-    <text x="274" y="30" text-anchor="end" direction="rtl" fill="#A78BFA" font-family="Vazirmatn, Tahoma, sans-serif" font-size="12.5" font-weight="600">
-      اسکیل‌ها و ممیزی RTL
-    </text>
-    <line x1="16" y1="46" x2="280" y2="46" stroke="#1E2231" stroke-width="1" />
-
-    <!-- Skill Pills -->
-    <rect x="18" y="60" width="126" height="28" rx="8" fill="#141824" stroke="#2E3348" stroke-width="1" />
-    <text x="81" y="78" text-anchor="middle" fill="#D8B4FE" font-family="'SF Mono', Consolas, monospace" font-size="11">emil-design-eng</text>
-
-    <rect x="152" y="60" width="126" height="28" rx="8" fill="#141824" stroke="#2E3348" stroke-width="1" />
-    <text x="215" y="78" text-anchor="middle" fill="#67E8F9" font-family="'SF Mono', Consolas, monospace" font-size="11">apple-design</text>
-
-    <rect x="18" y="96" width="126" height="28" rx="8" fill="#141824" stroke="#2E3348" stroke-width="1" />
-    <text x="81" y="114" text-anchor="middle" fill="#FDE68A" font-family="'SF Mono', Consolas, monospace" font-size="11">persian-writing</text>
-
-    <rect x="152" y="96" width="126" height="28" rx="8" fill="#141824" stroke="#2E3348" stroke-width="1" />
-    <text x="215" y="114" text-anchor="middle" fill="#5EEAD4" font-family="'SF Mono', Consolas, monospace" font-size="11">linear · vercel</text>
-
-    <!-- Bottom Audit Status -->
-    <rect x="18" y="136" width="260" height="28" rx="8" fill="#090B11" stroke="#1E2231" stroke-width="1" />
-    <circle cx="34" cy="150" r="4" fill="#34D399" />
-    <text x="46" y="154" fill="#94A3B8" font-family="'SF Mono', Consolas, monospace" font-size="10.5">
-      20 RTL Rules · 18 GLSL Shaders · 40 AI Pairs
-    </text>
-  </g>
+  <!-- Crisp outer hairline frame -->
+  <rect x="0.5" y="0.5" width="1199" height="479" rx="18" stroke="#ffffff" stroke-opacity="0.1" fill="none"/>
 </svg>

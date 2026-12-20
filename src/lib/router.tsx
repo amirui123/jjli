@@ -1,7 +1,7 @@
 /**
  * Zero-dependency hash router.
  * Hash routing keeps the build portable: it works on any static host
- * (Vercel, GitHub Pages, plain file server) without rewrite rules.
+ * (GitHub Pages, plain file server) without rewrite rules.
  */
 import { useSyncExternalStore, useCallback } from "react";
 import { TOOLKIT_STATS } from "../data/toolkitStats";

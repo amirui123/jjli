@@ -1,5 +1,5 @@
 /**
- * Some hosts (Vercel's Node 24 image, npm ≥ 11.6) skip dependency install
+ * Some CI/host images (Node 24, npm >= 11.6) skip dependency install
  * scripts by default. esbuild needs its postinstall to link the platform
  * binary, and without it `vite build` dies with a bare ENOENT.
  *

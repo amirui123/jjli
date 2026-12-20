@@ -59,7 +59,7 @@ function serveDesignLabRaw() {
 
 export default defineConfig({
   /* GitHub Pages serves project sites from /<repo>/, so the base is injectable.
-     Vercel and local dev keep "/" — nothing else changes. */
+     Local dev keeps "/" — nothing else changes. */
   base: process.env.VITE_BASE || "/",
   plugins: [serveDesignLabRaw(), react(), tailwindcss()],
   optimizeDeps: {
