@@ -667,7 +667,7 @@ export const FONT_FILE_BY_FAMILY: Record<string, FontFileInfo> = {
     "file": "Vazirmatn-FD-Regular.woff2",
     "ext": "woff2",
     "format": "woff2",
-    "weight": "400"
+    "weight": "400 500"
   }
 };
 

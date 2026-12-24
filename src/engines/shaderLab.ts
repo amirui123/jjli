@@ -49,6 +49,7 @@ uniform float u_lens;
 uniform float u_chroma;
 uniform float u_vignette;
 uniform float u_mouseActive;
+uniform float u_mouseMode;
 
 mat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
 
@@ -98,20 +99,88 @@ float persianGlyph(vec2 cellUv, float idx) {
   return texture2D(u_glyphTex, uv).r;
 }
 
-/** عدسی اپتیکال موضعی و موج انکسار در نقطه نشانگر بدون جابه‌جایی کل صحنه */
+/** ۱۴ حالت فیزیک تعاملی موضعی در نقطه نشانگر موس بدون جابه‌جایی کل صحنه */
 vec2 localOpticWarp(vec2 p) {
   float minRes = max(min(u_res.x, u_res.y), 1.0);
   vec2 aspect = u_res / minRes;
   vec2 mScaled = u_mouse * aspect * u_scale;
   vec2 dVec = p - mScaled;
   float dLen = length(dVec);
-  float radius = 0.44 * max(u_scale, 0.45);
+  float radius = 0.48 * max(u_scale, 0.45);
   float rNorm = clamp(dLen / max(radius, 1e-4), 0.0, 1.0);
   float dome = sqrt(max(0.0, 1.0 - rNorm * rNorm));
   float lensMask = smoothstep(1.0, 0.0, rNorm) * clamp(u_mouseActive, 0.0, 1.0);
+  if (lensMask <= 0.001) return p;
   vec2 dir = dVec / max(dLen, 1e-4);
-  float ripple = sin(dLen * 24.0 - u_time * 5.2) * 0.012 * (1.0 - dome * 0.5);
-  return p - (dVec * (0.28 * dome) + dir * ((1.0 - dome) * 0.14 + ripple)) * clamp(u_lens, 0.0, 1.5) * lensMask;
+  float powK = clamp(u_lens, 0.0, 1.5);
+  float m = u_mouseMode;
+
+  if (m < 0.5) {
+    // 0: Convex Lens + gentle surface ripple
+    float ripple = sin(dLen * 24.0 - u_time * 4.8) * 0.012 * (1.0 - dome * 0.5);
+    return p - (dVec * (0.3 * dome) + dir * ((1.0 - dome) * 0.14 + ripple)) * powK * lensMask;
+  } else if (m < 1.5) {
+    // 1: Vortex Swirl Pull
+    float ang = (1.0 - rNorm) * (1.0 - rNorm) * 4.2 * powK * lensMask;
+    vec2 spun = rot(ang) * dVec;
+    return mScaled + spun * (1.0 - 0.18 * lensMask * powK);
+  } else if (m < 2.5) {
+    // 2: Magnetic Repel
+    return p + dir * (dome * 0.36 * powK * lensMask);
+  } else if (m < 3.5) {
+    // 3: Concentric Fluid Ripple
+    float wave = sin(dLen * 34.0 - u_time * 7.0) * 0.055 * (1.0 - rNorm);
+    return p + dir * wave * powK * lensMask;
+  } else if (m < 4.5) {
+    // 4: Gravitational Blackhole Pinch + Twist
+    float twist = (1.0 - rNorm) * 2.2 * powK * lensMask;
+    vec2 pulled = rot(twist) * (dVec * (1.0 + 0.55 * powK * dome * lensMask));
+    return mScaled + pulled;
+  } else if (m < 5.5) {
+    // 5: Selective Particle Scatter (some cells scatter while neighbors hold anchor)
+    vec2 cell = floor((p - mScaled) * 14.0);
+    float rnd = hash(cell);
+    float activeCell = step(0.45, rnd);
+    float ang = (rnd - 0.5) * 6.283;
+    vec2 scatterVec = vec2(cos(ang), sin(ang)) + dir * 0.85;
+    return p + scatterVec * (activeCell * 0.24 * (1.0 - rNorm) * powK * lensMask);
+  } else if (m < 6.5) {
+    // 6: Precision Magnifier Loupe
+    return mScaled + dVec * mix(1.0, 0.42, lensMask * min(1.0, powK));
+  } else if (m < 7.5) {
+    // 7: Chromatic Prism Shear
+    vec2 perp = vec2(-dir.y, dir.x);
+    return p + perp * (dome * 0.28 * sin(u_time * 2.5 + dLen * 12.0) * powK * lensMask);
+  } else if (m < 8.5) {
+    // 8: Curl Fluid Turbulence
+    float n1 = fbm(p * 3.5 + u_time * 0.6) - 0.5;
+    float n2 = fbm(p * 3.5 - u_time * 0.5 + 7.1) - 0.5;
+    return p + vec2(n1, n2) * (0.48 * dome * powK * lensMask);
+  } else if (m < 9.5) {
+    // 9: 6-Fold Kaleidoscope Mirror
+    float theta = atan(dVec.y, dVec.x);
+    float sector = 6.2831853 / 6.0;
+    float folded = abs(mod(theta, sector) - sector * 0.5);
+    vec2 kp = mScaled + vec2(cos(folded), sin(folded)) * dLen;
+    return mix(p, kp, lensMask * min(1.0, powK));
+  } else if (m < 10.5) {
+    // 10: Elastic Pinch
+    return p - dVec * (sin((1.0 - rNorm) * 3.14159) * 0.42 * powK * lensMask);
+  } else if (m < 11.5) {
+    // 11: Orbital Ring Drift
+    float ring = sin(rNorm * 3.14159);
+    return mScaled + rot(ring * 2.8 * powK * lensMask) * dVec;
+  } else if (m < 12.5) {
+    // 12: Shockwave Pulse Ring
+    float ringPos = fract(u_time * 0.65);
+    float shock = exp(-abs(rNorm - ringPos) * 14.0);
+    return p + dir * (shock * 0.22 * powK * lensMask);
+  } else {
+    // 13: Local Mosaic Quantization
+    float qSize = max(0.02, 0.075 * powK);
+    vec2 qp = floor(p / qSize) * qSize + qSize * 0.5;
+    return mix(p, qp, smoothstep(0.05, 0.7, dome) * clamp(u_mouseActive, 0.0, 1.0));
+  }
 }
 
 vec3 scene(vec2 p, float t);

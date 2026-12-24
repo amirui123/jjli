@@ -2,19 +2,15 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   BookOpen,
-  Check,
   ChevronLeft,
   ChevronRight,
   Compass,
-  FileCode2,
-  FileText,
   Layers,
   Maximize2,
   Minimize2,
   Palette,
   RotateCcw,
   Search,
-  Sliders,
   Sparkles,
   Wand2,
   X,
@@ -31,6 +27,11 @@ import { designLabFileUrl, normalizeDesignLabUrl } from "../lib/designLabPath";
 import { saveKit, saveText } from "../lib/download";
 import { faCount, faNum } from "../lib/format";
 import { ACCENTS, useAppSettings, useDebounced, usePersisted } from "../lib/store";
+import {
+  buildExpandedQuery,
+  scoreSemanticCandidate,
+  type SemanticIndexMap,
+} from "../lib/smartSearch";
 import { soundEngine } from "../engines/soundEngine";
 import { DownloadButton } from "../ui/DownloadButton";
 import { Markdown } from "../ui/Markdown";
@@ -64,7 +65,6 @@ function skillDocUrl(id: string) {
 /* -------------------------------------------------------------------- types */
 
 type VaultMode = "vault4000" | "skills179" | "brands84";
-type FileExtFilter = "all" | "md" | "code" | "shader";
 type TaskMode = "new-component" | "refactor-fix" | "design-audit" | "rtl-120hz";
 type TargetStack = "react-tailwind" | "nextjs" | "vanilla" | "ae-jsx";
 type ReaderTheme = "dark" | "lapis" | "paper";
@@ -548,11 +548,6 @@ function compactParentAndFile(relPath: string): string {
   return `${parts[parts.length - 2]}/${parts[parts.length - 1]}`;
 }
 
-function formatBytesKb(bytes: number): string {
-  if (bytes < 1024) return `${faNum(bytes)} B`;
-  return `${faNum((bytes / 1024).toFixed(1))} KB`;
-}
-
 /* ----------------------------------------------------------- dialog a11y */
 
 const FOCUSABLE_SELECTOR =
@@ -643,12 +638,12 @@ const SkillVaultLogo: React.FC<{ active?: boolean }> = ({ active = false }) => {
   return (
     <span
       aria-hidden="true"
-      className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-violet-400/35 bg-gradient-to-b from-violet-400/18 via-indigo-500/8 to-transparent shadow-[0_0_24px_-8px_rgba(167,139,250,0.85)]"
+      className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-violet-400/35 bg-gradient-to-b from-violet-400/18 via-indigo-500/8 to-transparent shadow-[0_0_24px_-8px_rgba(157,139,191,0.85)]"
     >
       <svg viewBox="0 0 36 36" fill="none" className="h-6 w-6 overflow-visible">
         <motion.path
           d="M18 4L30 12.5L26 28.5H10L6 12.5L18 4Z"
-          stroke="#A78BFA"
+          stroke="#9D8BBF"
           strokeWidth="1.65"
           strokeLinejoin="round"
           animate={
@@ -659,7 +654,7 @@ const SkillVaultLogo: React.FC<{ active?: boolean }> = ({ active = false }) => {
         />
         <motion.path
           d="M18 4V28.5M6 12.5L18 17.5L30 12.5"
-          stroke="#E8B33A"
+          stroke="#C9A45C"
           strokeWidth="1.3"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -669,7 +664,7 @@ const SkillVaultLogo: React.FC<{ active?: boolean }> = ({ active = false }) => {
           cx="18"
           cy="17.5"
           r="2.2"
-          fill="#F5C542"
+          fill="#D4AF63"
           animate={reduced ? undefined : active ? { scale: [1, 1.35, 1] } : { scale: 1 }}
           transition={{ duration: 0.55 }}
         />
@@ -702,7 +697,6 @@ export const SkillsStudio: React.FC = () => {
 
   const [selectedSubcatId, setSelectedSubcatId] = useState<string>("all");
   const [selectedSkillCat, setSelectedSkillCat] = useState<string>("all");
-  const [extFilter, setExtFilter] = useState<FileExtFilter>("all");
   const [q, setQ] = useState("");
   const [batchStart, setBatchStart] = useState(0);
 
@@ -710,15 +704,18 @@ export const SkillsStudio: React.FC = () => {
     "studio-skills-v3",
     DEFAULT_SETTINGS
   );
+  const { update } = useAppSettings();
   const s = useMemo(() => ({ ...DEFAULT_SETTINGS, ...rawSettings }), [rawSettings]);
 
   const [fileContent, setFileContent] = useState<string>("");
+  const [semanticIndex, setSemanticIndex] = useState<SemanticIndexMap | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
   const [headerHover, setHeaderHover] = useState(false);
 
   const [readerOpen, setReaderOpen] = useState(false);
   const [modalQ, setModalQ] = useState("");
   const [modalMatchesOnly, setModalMatchesOnly] = useState(false);
+  const [previewView, setPreviewView] = useState<"readable" | "raw">("readable");
 
   const [focusMode, setFocusMode] = useState(false);
   const [splitPct, setSplitPct] = useState(60);
@@ -731,9 +728,24 @@ export const SkillsStudio: React.FC = () => {
   const carouselRef = useRef<HTMLDivElement | null>(null);
   const workspaceGridRef = useRef<HTMLDivElement | null>(null);
 
-  const { update } = useAppSettings();
   const reduced = useReducedMotion();
   const debouncedQ = useDebounced(q, 110);
+
+  // Lazy-load full 4,054-file semantic keyword index once for Google-grade search
+  useEffect(() => {
+    let alive = true;
+    fetch(publicUrl("/vault/semantic-index.json"))
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: SemanticIndexMap | null) => {
+        if (alive && data) setSemanticIndex(data);
+      })
+      .catch(() => {
+        /* fallback gracefully to manifest fields if unavailable */
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   const closeReader = useCallback(() => setReaderOpen(false), []);
   useDialogFocus(readerOpen, readerDialogRef, closeReader, readerTriggerRef);
@@ -846,34 +858,30 @@ export const SkillsStudio: React.FC = () => {
   );
 
   const filteredVaultRows = useMemo(() => {
-    const term = debouncedQ.trim().toLowerCase();
-    return allVaultRows.filter((row) => {
+    const base = allVaultRows.filter((row) => {
       if (selectedPillarId !== "all" && row.pillarId !== selectedPillarId) return false;
       if (selectedSubcatId !== "all" && row.subcatId !== selectedSubcatId) return false;
-      if (extFilter === "md" && row.ext !== "md" && row.ext !== "mdx") return false;
-      if (
-        extFilter === "code" &&
-        !["tsx", "ts", "jsx", "js", "mjs", "py", "rs", "css", "html", "svelte", "gd"].includes(
-          row.ext
-        )
-      ) {
-        return false;
-      }
-      if (
-        extFilter === "shader" &&
-        !["glsl", "wgsl", "frag", "vert", "wav", "json"].includes(row.ext)
-      ) {
-        return false;
-      }
-      if (!term) return true;
-      return (
-        row.title.toLowerCase().includes(term) ||
-        row.relPath.toLowerCase().includes(term) ||
-        row.subcatTitleFa.toLowerCase().includes(term) ||
-        row.pillarTitleFa.toLowerCase().includes(term)
-      );
+      return true;
     });
-  }, [allVaultRows, selectedPillarId, selectedSubcatId, extFilter, debouncedQ]);
+
+    const term = debouncedQ.trim();
+    if (!term) return base;
+
+    const eq = buildExpandedQuery(term);
+    const scored: { row: VaultFileRow; score: number }[] = [];
+    for (const row of base) {
+      const sem = semanticIndex?.[row.fullUrl];
+      const sc = scoreSemanticCandidate(eq, {
+        title: row.title,
+        category: `${row.pillarTitleFa} ${row.subcatTitleFa}`,
+        path: row.relPath,
+        keywords: `${sem?.kw ?? ""} ${sem?.desc ?? ""}`,
+      });
+      if (sc > 0) scored.push({ row, score: sc });
+    }
+    scored.sort((a, b) => b.score - a.score);
+    return scored.map((sItem) => sItem.row);
+  }, [allVaultRows, selectedPillarId, selectedSubcatId, debouncedQ, semanticIndex]);
 
   const skillCategories = useMemo(
     () => Array.from(new Set(ALL_SKILLS_MANIFEST.map((item) => item.categoryFolder))),
@@ -881,14 +889,25 @@ export const SkillsStudio: React.FC = () => {
   );
 
   const filteredSkills = useMemo(() => {
-    const term = debouncedQ.trim().toLowerCase();
-    return ALL_SKILLS_MANIFEST.filter((item) => {
-      if (selectedSkillCat !== "all" && item.categoryFolder !== selectedSkillCat) return false;
-      if (!term) return true;
-      return `${item.title} ${item.slug} ${item.summary} ${item.categoryFolder}`
-        .toLowerCase()
-        .includes(term);
-    });
+    const base = ALL_SKILLS_MANIFEST.filter(
+      (item) => selectedSkillCat === "all" || item.categoryFolder === selectedSkillCat
+    );
+    const term = debouncedQ.trim();
+    if (!term) return base;
+
+    const eq = buildExpandedQuery(term);
+    const scored: { item: SkillManifestItem; score: number }[] = [];
+    for (const item of base) {
+      const sc = scoreSemanticCandidate(eq, {
+        title: item.title,
+        category: SKILL_CATEGORY_LABELS[item.categoryFolder] ?? item.categoryFolder,
+        path: item.slug,
+        keywords: `${item.summary} ${item.excerpt}`,
+      });
+      if (sc > 0) scored.push({ item, score: sc });
+    }
+    scored.sort((a, b) => b.score - a.score);
+    return scored.map((sItem) => sItem.item);
   }, [debouncedQ, selectedSkillCat]);
 
   const normalizedBrands = useMemo(
@@ -902,11 +921,21 @@ export const SkillsStudio: React.FC = () => {
   );
 
   const filteredBrands = useMemo(() => {
-    const term = debouncedQ.trim().toLowerCase();
-    return normalizedBrands.filter((b) => {
-      if (!term) return true;
-      return `${b.displayTitle} ${b.name} ${b.id} ${b.displayExcerpt}`.toLowerCase().includes(term);
-    });
+    const term = debouncedQ.trim();
+    if (!term) return normalizedBrands;
+
+    const eq = buildExpandedQuery(term);
+    const scored: { b: (typeof normalizedBrands)[number]; score: number }[] = [];
+    for (const b of normalizedBrands) {
+      const sc = scoreSemanticCandidate(eq, {
+        title: b.displayTitle,
+        path: b.name,
+        keywords: b.displayExcerpt,
+      });
+      if (sc > 0) scored.push({ b, score: sc });
+    }
+    scored.sort((a, b) => b.score - a.score);
+    return scored.map((sItem) => sItem.b);
   }, [debouncedQ, normalizedBrands]);
 
   const selectedVaultRow = useMemo(
@@ -967,7 +996,7 @@ export const SkillsStudio: React.FC = () => {
   useEffect(() => {
     setBatchStart(0);
     if (carouselRef.current) carouselRef.current.scrollLeft = 0;
-  }, [tab, selectedPillarId, selectedSubcatId, selectedSkillCat, extFilter, debouncedQ]);
+  }, [tab, selectedPillarId, selectedSubcatId, selectedSkillCat, debouncedQ]);
 
   // Keep active selection inside visible carousel window when activeIndex changes
   useEffect(() => {
@@ -1249,6 +1278,18 @@ ${fmBlock}${extracted.text || "(در حال بارگذاری محتوای سند
         const br = filteredBrands[idx];
         if (br) setPick((prev) => ({ ...prev, brand: br.id }));
       }
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          const btn = carouselRef.current?.querySelector<HTMLButtonElement>(
+            `[data-carousel-idx="${idx}"]`
+          );
+          btn?.scrollIntoView({
+            behavior: reduced ? "auto" : "smooth",
+            inline: "center",
+            block: "nearest",
+          });
+        });
+      });
       if (
         switchMobile &&
         typeof window !== "undefined" &&
@@ -1257,7 +1298,7 @@ ${fmBlock}${extracted.text || "(در حال بارگذاری محتوای سند
         setMobileTab("stage");
       }
     },
-    [activeTotalCount, tab, filteredVaultRows, filteredSkills, filteredBrands, setPick]
+    [activeTotalCount, tab, filteredVaultRows, filteredSkills, filteredBrands, setPick, reduced]
   );
 
   // Keyboard navigation in RTL carousel: ArrowLeft = next, ArrowRight = previous, Home/End
@@ -1295,27 +1336,84 @@ ${fmBlock}${extracted.text || "(در حال بارگذاری محتوای سند
 
   /* ------------------------------------------------------------- subviews */
 
+  const cleanCardDesc = (raw: string | undefined, fallback: string) => {
+    const t = (raw ?? "").replace(/\s+/g, " ").trim();
+    if (!t) return fallback;
+    const looksLikeCode =
+      /(\bfunction\b|\bconst\b|\bvar\b|\blet\b|\binclude\b|\bexport\b|\bimport\b|\breturn\b|=>|\{|\}|\/\*|\/\/|\$\(|manifest\.xml|\.jsx|\.tsx|__|"[^"]+-[0-9]{3,}")/i.test(
+        t
+      );
+    if (looksLikeCode) return fallback;
+    const persianChars = (t.match(/[\u0600-\u06FF]/g) ?? []).length;
+    const latinChars = (t.match(/[A-Za-z]/g) ?? []).length;
+    if (latinChars > 18 && persianChars < latinChars * 0.45) return fallback;
+    return t;
+  };
+
+  const cleanCardTitle = (raw: string) => {
+    const cleaned = raw
+      .replace(/\s*[—–-]\s*RTL\s+MOTION\s+LAB\s*[—–-]?\s*…?/gi, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    return cleaned || raw;
+  };
+
+  const friendlyModeLabel =
+    s.taskMode === "new-component"
+      ? "ساخت جدید"
+      : s.taskMode === "refactor-fix"
+        ? "اصلاح و بازطراحی"
+        : s.taskMode === "design-audit"
+          ? "بررسی کیفیت و رنگ"
+          : "بهینه‌سازی فارسی";
+
+  const activeRulePills: string[] = [
+    ...(s.injectRtlA11y ? ["چیدمان راست‌به‌چپ"] : []),
+    ...(s.injectOklchOled ? ["رنگ و کنتراست خوانا"] : []),
+    ...(s.injectSpring ? ["انیمیشن نرم"] : []),
+    ...(s.injectPersianNumJalali ? ["اعداد و تاریخ شمسی"] : []),
+  ];
+
+  const readableSummarySnippet = useMemo(() => {
+    if (!fileContent) return "";
+    if (!isMarkdownFile) {
+      return `این مورد یک فایل مرجع اجرایی (${(selectedVaultRow?.ext || "code").toUpperCase()}) است. قوانین و ساختار فنی آن هنگام زدن «کپی پرامپت» به‌صورت خودکار ضمیمه می‌شود؛ برای مشاهدهٔ کامل آن می‌توانید دکمهٔ «مطالعه متن کامل سند» را بزنید.`;
+    }
+    const lines = extracted.text
+      .replace(/^```[\s\S]*?```/gm, "")
+      .replace(/\\u[0-9a-fA-F]{4}/g, "")
+      .replace(/\s*\(`[^`]*design-lab[^`]*`\)/gi, "")
+      .replace(/`([^`]*)`/g, "$1")
+      .split("\n")
+      .map((l) => l.trim())
+      .filter((l) => l && !l.startsWith("---"))
+      .slice(0, 12)
+      .join("\n");
+    return lines.trim();
+  }, [fileContent, isMarkdownFile, extracted.text, selectedVaultRow?.ext]);
+
   const stageSection = (
     <Panel
       padded={false}
       className="flex h-full flex-col overflow-hidden rounded-[22px] border-white/[0.1] bg-gradient-to-b from-[#0D101B]/96 via-[#080A12]/96 to-[#05060A]/98 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_24px_70px_-30px_rgba(0,0,0,0.96)]"
     >
-      {/* Stage Top Bar: Active Reference + Section/Char Telemetry + Actions */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.07] bg-white/[0.015] px-4 py-3">
+      {/* Stage Top Bar: Active Reference + Clean Primary Actions */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-white/[0.07] bg-white/[0.015] px-4 py-3">
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-violet-400/40 bg-violet-500/16 text-violet-200 shadow-[0_0_14px_-4px_rgba(167,139,250,0.65)]">
+          <div className="flex items-center gap-2">
+            <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-violet-400/40 bg-violet-500/16 text-violet-200 shadow-[0_0_14px_-4px_rgba(157,139,191,0.65)]">
               <Wand2 className="h-3.5 w-3.5" />
             </span>
-            <h2 className="truncate text-[14px] font-bold text-white">{activeTitle}</h2>
-            <Badge tone="accent" className="font-numeric">
-              {faNum(extracted.sectionsIncluded)} از {faNum(extracted.totalSections)} بخش
-            </Badge>
-            <Badge tone="neutral" className="font-numeric">
-              {faCount(customizedPrompt.length)} کاراکتر
-            </Badge>
+            <h2 dir="auto" className="min-w-0 truncate text-[14.5px] font-bold text-white">
+              {cleanCardTitle(activeTitle)}
+            </h2>
           </div>
-          <p className="mt-1 truncate text-[11px] text-zinc-400">{activeSubTitle}</p>
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] text-zinc-400">
+            <span className="truncate">{activeSubTitle}</span>
+            <span className="rounded-md border border-white/[0.08] bg-white/[0.03] px-1.5 py-0.5 text-[10px] text-zinc-300">
+              {friendlyModeLabel}
+            </span>
+          </div>
         </div>
 
         <div className="flex shrink-0 flex-wrap items-center gap-1.5">
@@ -1344,47 +1442,145 @@ ${fmBlock}${extracted.text || "(در حال بارگذاری محتوای سند
         </div>
       </div>
 
-      {/* Live Executable Prompt Preview in crisp Vazirmatn */}
-      <div className="relative flex-1 bg-[#05060A] p-4">
-        <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-violet-400/25 bg-violet-500/[0.08] px-3 py-2 text-[11px] text-violet-100">
+      {/* Live Preview Switch + Readable RTL Prompt View */}
+      <div className="relative flex flex-1 flex-col bg-[#05060A] p-4">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/[0.08] bg-white/[0.025] px-3 py-1.5 text-[11px] text-zinc-300">
           <div className="flex items-center gap-2">
             <Sparkles className="h-3.5 w-3.5 shrink-0 text-violet-300" />
-            <span>
-              استخراج هوشمند مرز بندها و بلوک‌های کد فعال است — آماده برای Cursor / Claude /
-              Antigravity
-            </span>
+            <span>آماده برای کپی و ارسال به ابزار هوش مصنوعی دلخواه شما</span>
           </div>
           <div className="flex items-center gap-1.5">
-            {extracted.codeBlocksIncluded > 0 && (
-              <span className="font-numeric rounded-md border border-white/15 bg-[#05060A]/70 px-2 py-0.5 text-[10px] text-zinc-200">
-                {faNum(extracted.codeBlocksIncluded)} بلوک کد سالم
-              </span>
-            )}
+            <div
+              role="group"
+              aria-label="حالت نمایش پرامپت"
+              className="inline-flex items-center rounded-lg border border-white/[0.09] bg-black/45 p-0.5"
+            >
+              <button
+                type="button"
+                aria-pressed={previewView === "readable"}
+                onClick={() => setPreviewView("readable")}
+                className={cn(
+                  "rounded-md px-2 py-0.5 text-[10px] font-semibold transition-colors",
+                  previewView === "readable"
+                    ? "bg-violet-500/25 text-white"
+                    : "text-zinc-400 hover:text-zinc-200"
+                )}
+              >
+                نمای ساده
+              </button>
+              <button
+                type="button"
+                aria-pressed={previewView === "raw"}
+                onClick={() => setPreviewView("raw")}
+                className={cn(
+                  "rounded-md px-2 py-0.5 text-[10px] font-semibold transition-colors",
+                  previewView === "raw"
+                    ? "bg-violet-500/25 text-white"
+                    : "text-zinc-400 hover:text-zinc-200"
+                )}
+              >
+                متن خام
+              </button>
+            </div>
             <button
               type="button"
               onClick={() => {
                 soundEngine.playTick(1);
                 setReaderOpen(true);
               }}
-              className="rounded-md border border-violet-400/40 bg-violet-500/20 px-2.5 py-0.5 text-[10px] font-bold text-white transition-colors hover:bg-violet-500/35"
+              className="rounded-lg border border-violet-400/40 bg-violet-500/20 px-2.5 py-0.5 text-[10.5px] font-bold text-white transition-colors hover:bg-violet-500/35"
             >
-              مطالعه سند کامل
+              مشاهده سند کامل
             </button>
           </div>
         </div>
 
         {loading && !fileContent ? (
           <div className="flex items-center justify-center py-20">
-            <Spinner label="در حال بارگذاری و استخراج هوشمند سند…" />
+            <Spinner label="در حال بارگذاری و آماده‌سازی سند…" />
           </div>
         ) : (
           <div
             dir="rtl"
             data-testid="skills-prompt-preview"
             style={{ fontFamily: '"Vazirmatn", sans-serif' }}
-            className="max-h-[380px] overflow-y-auto whitespace-pre-wrap break-words rounded-2xl border border-white/[0.09] bg-[#080A12] p-4 text-start text-[13px] leading-[1.85] text-zinc-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] studio-scroll desk:max-h-[410px]"
+            className="max-h-[380px] flex-1 overflow-y-auto rounded-2xl border border-white/[0.09] bg-[#080A12] p-4 text-start text-[13px] leading-[1.85] text-zinc-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] studio-scroll desk:max-h-[410px]"
           >
-            {customizedPrompt}
+            {previewView === "raw" ? (
+              <div className="whitespace-pre-wrap break-words text-[12px] leading-[1.8] text-zinc-200">
+                {customizedPrompt}
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <div className="rounded-xl border border-violet-400/20 bg-violet-500/[0.06] p-3.5">
+                  <div className="mb-1 text-[11px] font-bold text-violet-200">
+                    خواسته‌ای که به هوش مصنوعی ارسال می‌شود
+                  </div>
+                  <p className="text-[12.5px] leading-[1.85] text-zinc-100">
+                    {s.projectContext.trim() ||
+                      "ساخت یک رابط کاربری تمیز، خوانا و راست‌به‌چپ بر پایهٔ الگوی انتخاب‌شده از مخزن."}
+                  </p>
+                </div>
+
+                <div>
+                  <div className="mb-2 text-[11px] font-bold text-zinc-300">
+                    اصول و استانداردهای فعال در این پرامپت
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {activeRulePills.length > 0 ? (
+                      activeRulePills.map((rule) => (
+                        <span
+                          key={rule}
+                          className="rounded-lg border border-white/[0.1] bg-white/[0.04] px-2.5 py-1 text-[11px] text-zinc-200"
+                        >
+                          {rule}
+                        </span>
+                      ))
+                    ) : (
+                      <span className="text-[11px] text-zinc-400">
+                        استاندارد پایهٔ کدنویسی و خوانایی فارسی فعال است.
+                      </span>
+                    )}
+                    {tab === "brands84" &&
+                      selectedBrand?.colors?.slice(0, 5).map((hex) => (
+                        <span
+                          key={hex}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.1] bg-white/[0.04] px-2 py-1 text-[10.5px] text-zinc-200"
+                        >
+                          <span
+                            className="h-2.5 w-2.5 rounded-full border border-white/25"
+                            style={{ backgroundColor: hex }}
+                          />
+                          <bdi dir="ltr">{hex}</bdi>
+                        </span>
+                      ))}
+                  </div>
+                </div>
+
+                <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-3.5">
+                  <div className="mb-1.5 flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold text-zinc-200">
+                      خلاصهٔ سند مرجع انتخاب‌شده
+                    </span>
+                    <span className="font-numeric text-[10px] text-zinc-500">
+                      {faCount(customizedPrompt.length)} کاراکتر در نسخهٔ کپی
+                    </span>
+                  </div>
+                  {isMarkdownFile && readableSummarySnippet ? (
+                    <div
+                      dir="auto"
+                      className="text-start text-[12px] leading-[1.85] text-zinc-300 [&_h1]:text-[13px] [&_h2]:text-[12.5px] [&_h3]:text-[12px] [&_li]:my-0.5 [&_p]:my-1.5"
+                    >
+                      <Markdown source={readableSummarySnippet} />
+                    </div>
+                  ) : (
+                    <p className="text-[12px] leading-[1.85] text-zinc-300">
+                      {readableSummarySnippet || "در حال آماده‌سازی خلاصهٔ این مرجع از مخزن دانش…"}
+                    </p>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -1393,85 +1589,94 @@ ${fmBlock}${extracted.text || "(در حال بارگذاری محتوای سند
 
   const settingsSection = (
     <Panel
-      title={
-        <span className="flex items-center gap-2">
-          <Sliders className="h-3.5 w-3.5 text-violet-300" />
-          <span>سازنده پرامپت اجرایی واقعی اسکیل</span>
-        </span>
-      }
-      subtitle="شخصی‌سازی هدف اجرا، پشته مقصد و نیاز پروژه"
-      className="h-full rounded-[22px] border-white/[0.1] bg-gradient-to-b from-[#0C0F19]/96 to-[#070910]/98 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
+      title="تنظیم سادهٔ پرامپت"
+      subtitle="فقط نوع کار و توضیح خودتان را بنویسید؛ بقیه را آماده کرده‌ایم"
+      className="flex h-full flex-col rounded-[22px] border-white/[0.1] bg-gradient-to-b from-[#0C0F19]/96 to-[#070910]/98 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
     >
       <div className="space-y-4">
-        {/* 1. Task Mode */}
+        {/* Step 1: Plain-Persian goal choice */}
         <div>
-          <span className="mb-1.5 block text-[11px] font-bold text-zinc-200">
-            ۱. هدف استفاده (Task Mode)
+          <span className="mb-2 block text-[11px] font-bold text-zinc-200">
+            ۱. چه کاری می‌خواهید انجام دهید؟
           </span>
-          <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-            {TASK_MODES.map((mode) => {
-              const active = s.taskMode === mode.id;
-              return (
-                <button
-                  key={mode.id}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => {
-                    soundEngine.playTick(1);
-                    setSettings({ taskMode: mode.id });
-                  }}
-                  className={cn(
-                    "rounded-xl border px-3 py-2 text-start text-[11px] font-medium transition-all active:scale-[0.98]",
-                    active
-                      ? "border-violet-400/70 bg-violet-500/20 font-bold text-white shadow-[0_8px_22px_-12px_rgba(167,139,250,0.75)]"
-                      : "border-white/[0.08] bg-white/[0.025] text-zinc-300 hover:border-white/25 hover:bg-white/[0.05] hover:text-white"
-                  )}
-                >
-                  {mode.label}
-                </button>
-              );
-            })}
+          <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="نوع کار">
+            {(
+              [
+                { id: "new-component", label: "ساخت جدید" },
+                { id: "refactor-fix", label: "اصلاح طراحی" },
+                { id: "design-audit", label: "بررسی کیفیت" },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                aria-pressed={s.taskMode === opt.id}
+                onClick={() => {
+                  soundEngine.playTick(1);
+                  setSettings({ taskMode: opt.id });
+                }}
+                className={cn(
+                  "rounded-xl border px-2 py-2 text-[11px] font-semibold transition-all",
+                  s.taskMode === opt.id
+                    ? "border-violet-400/65 bg-violet-500/20 text-white shadow-[0_8px_20px_-12px_rgba(157,139,191,0.85)]"
+                    : "border-white/[0.08] bg-white/[0.025] text-zinc-300 hover:border-white/20 hover:text-white"
+                )}
+              >
+                {opt.label}
+              </button>
+            ))}
           </div>
         </div>
 
-        {/* 2. Target Stack */}
+        {/* Step 2: Quick-start topics */}
         <div>
           <span className="mb-1.5 block text-[11px] font-bold text-zinc-200">
-            ۲. پشته مقصد (Target Stack)
+            ۲. شروع سریع با یک موضوع آماده
           </span>
-          <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-            {TARGET_STACKS.map((st) => {
-              const active = s.targetStack === st.id;
-              return (
-                <button
-                  key={st.id}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => {
-                    soundEngine.playTick(1);
-                    setSettings({ targetStack: st.id });
-                  }}
-                  className={cn(
-                    "rounded-xl border px-3 py-2 text-start text-[11px] transition-all active:scale-[0.98]",
-                    active
-                      ? "border-cyan-400/65 bg-cyan-400/16 font-bold text-white shadow-[0_8px_20px_-12px_rgba(56,189,248,0.65)]"
-                      : "border-white/[0.08] bg-white/[0.025] text-zinc-300 hover:border-white/25 hover:bg-white/[0.05] hover:text-white"
-                  )}
-                >
-                  <bdi dir="ltr" className="block truncate">
-                    {st.label}
-                  </bdi>
-                </button>
-              );
-            })}
+          <div className="flex flex-wrap gap-1.5">
+            {[
+              {
+                label: "صفحه داشبورد",
+                text: "یک داشبورد مدرن فارسی با کارت‌های شفاف، نمودار زنده و چیدمان راست‌به‌چپ تمیز بساز.",
+              },
+              {
+                label: "لندینگ معرفی",
+                text: "یک صفحه معرفی محصول چشم‌نواز با تیتر خوشنویسی، دکمه اقدام شفاف و حرکت نرم هنگام اسکرول بساز.",
+              },
+              {
+                label: "فرم و ورود",
+                text: "یک فرم ورود و ثبت‌نام ساده با اعتبارسنجی لحظه‌ای، پشتیبانی اعداد فارسی و پیام خطای روشن بساز.",
+              },
+              {
+                label: "اصلاح طراحی",
+                text: "رابط کاربری فعلی من را از نظر خوانایی فارسی، فاصله‌گذاری، کنتراست و نرمی انیمیشن‌ها بازطراحی کن.",
+              },
+            ].map((chip) => (
+              <button
+                key={chip.label}
+                type="button"
+                onClick={() => {
+                  soundEngine.playTick(1);
+                  setSettings({ projectContext: chip.text });
+                }}
+                className={cn(
+                  "rounded-lg border px-2.5 py-1 text-[10.5px] font-medium transition-colors",
+                  s.projectContext === chip.text
+                    ? "border-violet-400/60 bg-violet-500/20 text-white"
+                    : "border-white/[0.08] bg-white/[0.03] text-zinc-300 hover:border-violet-400/40 hover:text-white"
+                )}
+              >
+                {chip.label}
+              </button>
+            ))}
           </div>
         </div>
 
-        {/* 3. Project Context Input */}
+        {/* Step 3: Project Context Input */}
         <div>
           <div className="mb-1.5 flex items-center justify-between gap-2">
             <label htmlFor="skills-project-context" className="text-[11px] font-bold text-zinc-200">
-              ۳. کادر نیاز اختصاصی شما
+              ۳. توضیح دلخواه شما
             </label>
             {s.projectContext && (
               <button
@@ -1485,77 +1690,64 @@ ${fmBlock}${extracted.text || "(در حال بارگذاری محتوای سند
           </div>
           <textarea
             id="skills-project-context"
-            rows={3}
+            rows={4}
             dir="rtl"
             value={s.projectContext}
             onChange={(e) => setSettings({ projectContext: e.target.value })}
-            placeholder="مثال: داشبورد کیف پول ارز دیجیتال با نمودار زنده، کارت شتاب سه‌بعدی و جدول تراکنش‌های RTL..."
+            placeholder="مثلاً: یک صفحه فروش دوره با رنگ سرمه‌ای و طلایی، کارت‌های معرفی تمیز و سازگار با موبایل بساز…"
             style={{ fontFamily: '"Vazirmatn", sans-serif' }}
-            className="w-full resize-none rounded-xl border border-white/[0.12] bg-[#05060A]/80 p-3 text-[12px] leading-[1.75] text-zinc-100 outline-none transition-colors placeholder:text-zinc-500 focus:border-violet-400/70"
+            className="w-full resize-none rounded-xl border border-white/[0.12] bg-[#05060A]/80 p-3 text-[12px] leading-[1.8] text-zinc-100 outline-none transition-colors placeholder:text-zinc-500 focus:border-violet-400/70"
           />
         </div>
 
-        {/* 4. Optional Technical Injection Chips */}
+        {/* Step 4: Simple human-readable quality toggles */}
         <div>
           <span className="mb-1.5 block text-[11px] font-bold text-zinc-200">
-            ۴. پارامترهای فنی تزریقی
+            ۴. استانداردهای خودکار
           </span>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="grid grid-cols-2 gap-1.5">
             {(
               [
-                {
-                  key: "injectRtlA11y",
-                  label: "RTL/Bidi + W3C APG",
-                  active: s.injectRtlA11y,
-                },
-                {
-                  key: "injectOklchOled",
-                  label: "رنگ OKLCH + OLED #05060A",
-                  active: s.injectOklchOled,
-                },
-                {
-                  key: "injectSpring",
-                  label: "فیزیک فنر k=260/d=24",
-                  active: s.injectSpring,
-                },
-                {
-                  key: "injectPersianNumJalali",
-                  label: "اعداد فارسی و تقویم شمسی",
-                  active: s.injectPersianNumJalali,
-                },
+                { key: "injectRtlA11y", label: "راست‌به‌چپ استاندارد" },
+                { key: "injectOklchOled", label: "رنگ و خوانایی" },
+                { key: "injectSpring", label: "انیمیشن نرم" },
+                { key: "injectPersianNumJalali", label: "اعداد و تاریخ شمسی" },
               ] as const
-            ).map((chip) => (
-              <button
-                key={chip.key}
-                type="button"
-                aria-pressed={chip.active}
-                onClick={() => {
-                  soundEngine.playTick(1.05);
-                  setSettings({ [chip.key]: !chip.active } as Partial<SkillBuilderSettings>);
-                }}
-                className={cn(
-                  "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[10.5px] font-medium transition-all active:scale-[0.97]",
-                  chip.active
-                    ? "border-emerald-400/60 bg-emerald-500/16 text-emerald-100"
-                    : "border-white/[0.09] bg-white/[0.03] text-zinc-300 hover:border-white/25 hover:text-white"
-                )}
-              >
-                <span
-                  aria-hidden="true"
+            ).map((opt) => {
+              const on = s[opt.key];
+              return (
+                <button
+                  key={opt.key}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => {
+                    soundEngine.playTick(on ? 0.92 : 1.05);
+                    setSettings({ [opt.key]: !on });
+                  }}
                   className={cn(
-                    "flex h-3.5 w-3.5 items-center justify-center rounded-full border",
-                    chip.active
-                      ? "border-emerald-300 bg-emerald-400 text-[#05060A]"
-                      : "border-zinc-500 bg-transparent"
+                    "flex items-center gap-2 rounded-xl border px-2.5 py-1.5 text-start text-[10.5px] font-medium transition-colors",
+                    on
+                      ? "border-violet-400/50 bg-violet-500/15 text-zinc-100"
+                      : "border-white/[0.08] bg-white/[0.02] text-zinc-500 hover:text-zinc-300"
                   )}
                 >
-                  {chip.active && <Check className="h-2.5 w-2.5 stroke-[3]" />}
-                </span>
-                <span>{chip.label}</span>
-              </button>
-            ))}
+                  <span
+                    className={cn(
+                      "h-1.5 w-1.5 shrink-0 rounded-full",
+                      on ? "bg-violet-300 shadow-[0_0_8px_#9D8BBF]" : "bg-zinc-600"
+                    )}
+                  />
+                  <span className="truncate">{opt.label}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
+
+        <p className="rounded-xl border border-white/[0.06] bg-white/[0.02] px-3 py-2 text-[10.5px] leading-relaxed text-zinc-400">
+          پس از تنظیم، دکمهٔ <strong className="text-zinc-200">«کپی پرامپت»</strong> را بزنید و آن
+          را مستقیماً در هوش مصنوعی دلخواه خود بچسبانید.
+        </p>
       </div>
     </Panel>
   );
@@ -1626,140 +1818,74 @@ ${fmBlock}${extracted.text || "(در حال بارگذاری محتوای سند
           </div>
         </div>
 
-        {/* Layer 2 & 3: Compact 12-Pillar Selector + Format Filter (or Skill Category Filter) */}
+        {/* Layer 2: Clean Drill-Down Category Strip (No Stacked Format Duplication) */}
         {tab === "vault4000" && (
-          <div className="space-y-2 border-t border-white/[0.06] pt-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="border-t border-white/[0.06] pt-2">
+            {selectedPillarId === "all" ? (
               <div
                 role="group"
                 aria-label="انتخاب ستون دانشی"
-                className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto pb-1 studio-scroll"
+                className="flex min-w-0 items-center gap-1.5 overflow-x-auto pb-1 studio-scroll"
               >
                 <span className="flex shrink-0 items-center gap-1 text-[10.5px] font-bold text-violet-300">
                   <Compass className="h-3.5 w-3.5" />
-                  <span>ستون:</span>
+                  <span>دسته‌ها:</span>
                 </span>
+                {DESIGN_LAB_PILLARS.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => {
+                      soundEngine.playSnap();
+                      setSelectedPillarId(p.id);
+                      setSelectedSubcatId("all");
+                    }}
+                    className="shrink-0 rounded-xl border border-white/[0.07] bg-white/[0.02] px-3 py-1 text-[10.5px] text-zinc-300 whitespace-nowrap transition-colors hover:border-violet-400/45 hover:bg-violet-500/12 hover:text-white"
+                  >
+                    {p.titleFa}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-1 studio-scroll">
                 <button
                   type="button"
-                  aria-pressed={selectedPillarId === "all"}
                   onClick={() => {
-                    soundEngine.playSnap();
+                    soundEngine.playTick(0.95);
                     setSelectedPillarId("all");
                     setSelectedSubcatId("all");
                   }}
-                  className={cn(
-                    "font-numeric shrink-0 rounded-xl border px-2.5 py-1 text-[10.5px] transition-colors whitespace-nowrap",
-                    selectedPillarId === "all"
-                      ? "border-violet-400/60 bg-violet-500/20 font-bold text-white"
-                      : "border-white/[0.07] bg-white/[0.02] text-zinc-400 hover:text-white"
-                  )}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-violet-400/40 bg-violet-500/15 px-2.5 py-1 text-[10.5px] font-bold text-violet-100 whitespace-nowrap hover:bg-violet-500/25"
                 >
-                  همه ({faCount(DESIGN_LAB_TOTAL_FILES)})
+                  <ChevronRight className="h-3 w-3" />
+                  <span>همهٔ دسته‌ها</span>
                 </button>
-                {DESIGN_LAB_PILLARS.map((p) => {
-                  const active = selectedPillarId === p.id;
-                  return (
+                {activePillarObj && (
+                  <span className="shrink-0 px-1 text-[10.5px] font-bold text-white whitespace-nowrap">
+                    {activePillarObj.titleFa}
+                  </span>
+                )}
+                {activePillarObj &&
+                  activePillarObj.subcategories.length > 1 &&
+                  activePillarObj.subcategories.map((sc) => (
                     <button
-                      key={p.id}
+                      key={sc.id}
                       type="button"
-                      aria-pressed={active}
+                      aria-pressed={selectedSubcatId === sc.id}
                       onClick={() => {
-                        soundEngine.playSnap();
-                        setSelectedPillarId(p.id);
-                        setSelectedSubcatId("all");
+                        soundEngine.playTick(1);
+                        setSelectedSubcatId((prev) => (prev === sc.id ? "all" : sc.id));
                       }}
                       className={cn(
-                        "inline-flex shrink-0 items-center gap-1.5 rounded-xl border px-2.5 py-1 text-[10.5px] whitespace-nowrap transition-colors",
-                        active
-                          ? "border-violet-400/60 bg-violet-500/20 font-bold text-white"
-                          : "border-white/[0.07] bg-white/[0.02] text-zinc-300 hover:border-white/20 hover:text-white"
+                        "shrink-0 rounded-lg border px-2.5 py-1 text-[10px] whitespace-nowrap transition-colors",
+                        selectedSubcatId === sc.id
+                          ? "border-violet-400/55 bg-violet-500/20 font-bold text-white"
+                          : "border-white/[0.07] bg-white/[0.02] text-zinc-400 hover:text-zinc-200"
                       )}
                     >
-                      <span
-                        aria-hidden="true"
-                        className="h-2 w-2 rounded-full"
-                        style={{ backgroundColor: p.accent }}
-                      />
-                      <span className="font-numeric text-[9.5px] opacity-75">{faNum(p.code)}</span>
-                      <span>{p.titleFa}</span>
-                      <span className="font-numeric text-[9.5px] opacity-60">
-                        ({faCount(p.totalFiles)})
-                      </span>
+                      {sc.titleFa}
                     </button>
-                  );
-                })}
-              </div>
-
-              {/* Format Filter */}
-              <div
-                role="group"
-                aria-label="فیلتر فرمت فایل"
-                className="flex shrink-0 items-center gap-1 rounded-xl border border-white/[0.08] bg-black/40 p-1"
-              >
-                {(
-                  [
-                    { id: "all", label: "همه" },
-                    { id: "md", label: "سند Markdown" },
-                    { id: "code", label: "کد و کامپوننت" },
-                    { id: "shader", label: "شیدر و صدا" },
-                  ] as const
-                ).map((ef) => (
-                  <button
-                    key={ef.id}
-                    type="button"
-                    aria-pressed={extFilter === ef.id}
-                    onClick={() => {
-                      soundEngine.playTick(0.95);
-                      setExtFilter(ef.id);
-                    }}
-                    className={cn(
-                      "rounded-lg px-2.5 py-1 text-[10px] font-medium transition-colors whitespace-nowrap",
-                      extFilter === ef.id
-                        ? "bg-violet-500/25 font-bold text-white ring-1 ring-inset ring-violet-400/45"
-                        : "text-zinc-400 hover:text-zinc-200"
-                    )}
-                  >
-                    {ef.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {activePillarObj && activePillarObj.subcategories.length > 1 && (
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 studio-scroll">
-                <span className="shrink-0 text-[10px] font-semibold text-zinc-500">زیرشاخه:</span>
-                <button
-                  type="button"
-                  aria-pressed={selectedSubcatId === "all"}
-                  onClick={() => setSelectedSubcatId("all")}
-                  className={cn(
-                    "font-numeric shrink-0 rounded-lg border px-2 py-0.5 text-[10px] whitespace-nowrap transition-colors",
-                    selectedSubcatId === "all"
-                      ? "border-violet-400/50 bg-violet-500/20 text-white"
-                      : "border-white/[0.06] bg-white/[0.02] text-zinc-400 hover:text-zinc-200"
-                  )}
-                >
-                  همه ({faNum(activePillarObj.totalFiles)})
-                </button>
-                {activePillarObj.subcategories.map((sc) => (
-                  <button
-                    key={sc.id}
-                    type="button"
-                    aria-pressed={selectedSubcatId === sc.id}
-                    onClick={() => {
-                      soundEngine.playTick(1);
-                      setSelectedSubcatId(sc.id);
-                    }}
-                    className={cn(
-                      "font-numeric shrink-0 rounded-lg border px-2 py-0.5 text-[10px] whitespace-nowrap transition-colors",
-                      selectedSubcatId === sc.id
-                        ? "border-violet-400/50 bg-violet-500/20 text-white"
-                        : "border-white/[0.06] bg-white/[0.02] text-zinc-400 hover:text-zinc-200"
-                    )}
-                  >
-                    {sc.titleFa} ({faNum(sc.totalFiles)})
-                  </button>
-                ))}
+                  ))}
               </div>
             )}
           </div>
@@ -1865,7 +1991,10 @@ ${fmBlock}${extracted.text || "(در حال بارگذاری محتوای سند
                 filteredVaultRows.slice(batchStart, visibleEnd).map((row, localIdx) => {
                   const globalIdx = batchStart + localIdx;
                   const active = row.fullUrl === selectedVaultRow?.fullUrl;
-                  const isMd = row.ext === "md" || row.ext === "mdx" || row.ext === "";
+                  const subLine = cleanCardDesc(
+                    semanticIndex?.[row.fullUrl]?.desc,
+                    row.subcatTitleFa
+                  );
                   return (
                     <button
                       key={row.fullUrl}
@@ -1876,43 +2005,20 @@ ${fmBlock}${extracted.text || "(در حال بارگذاری محتوای سند
                       onKeyDown={(e) => handleCarouselKeyDown(e, globalIdx)}
                       onClick={() => selectItemByIndex(globalIdx, true)}
                       className={cn(
-                        "group relative flex h-[106px] w-[228px] min-w-[228px] shrink-0 snap-center flex-col justify-between rounded-2xl border p-3 text-start transition-colors duration-200 will-change-transform",
+                        "group relative flex h-[84px] w-[224px] min-w-[224px] shrink-0 snap-center flex-col justify-center gap-1 rounded-2xl border px-3.5 py-2.5 text-start transition-all duration-300 will-change-transform",
                         active
-                          ? "border-violet-400/75 bg-gradient-to-b from-violet-500/[0.22] via-[#0E101B] to-[#080A11] shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_16px_34px_-14px_rgba(167,139,250,0.75)]"
+                          ? "border-violet-400/75 bg-gradient-to-b from-violet-500/[0.22] via-[#0E101B] to-[#080A11] shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_16px_34px_-14px_rgba(157,139,191,0.75)]"
                           : "border-white/[0.09] bg-[#0A0D15]/95 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] hover:border-white/25 hover:bg-[#101422]"
                       )}
                     >
-                      <div className="flex w-full items-center justify-between gap-1.5">
-                        <span className="inline-flex min-w-0 items-center gap-1.5 rounded-md border border-white/[0.09] bg-[#05060A]/65 px-1.5 py-0.5 text-[9.5px] text-zinc-200">
-                          <span
-                            aria-hidden="true"
-                            className="h-1.5 w-1.5 shrink-0 rounded-full"
-                            style={{ backgroundColor: row.pillarAccent }}
-                          />
-                          <span className="truncate">{row.subcatTitleFa}</span>
-                        </span>
-                        <span className="font-numeric inline-flex shrink-0 items-center gap-1 text-[9.5px] text-zinc-300">
-                          {isMd ? (
-                            <FileText className="h-3 w-3 text-violet-300" />
-                          ) : (
-                            <FileCode2 className="h-3 w-3 text-cyan-300" />
-                          )}
-                          <span>{(row.ext || "md").toUpperCase()}</span>
-                          <span>·</span>
-                          <span>{formatBytesKb(row.bytes)}</span>
-                        </span>
-                      </div>
-
                       <div className="line-clamp-2 text-[12px] font-bold leading-snug text-zinc-100 group-hover:text-white">
-                        {row.title}
+                        {cleanCardTitle(row.title)}
                       </div>
 
-                      <div className="truncate font-mono text-[9.5px] text-zinc-400" dir="ltr">
-                        <bdi dir="ltr">{row.parentAndFile}</bdi>
-                      </div>
+                      <div className="truncate text-[10px] text-zinc-400">{subLine}</div>
 
                       {active && (
-                        <span className="absolute inset-x-5 bottom-0 h-[2px] rounded-full bg-violet-400 shadow-[0_0_10px_rgba(167,139,250,0.9)]" />
+                        <span className="absolute inset-x-5 bottom-0 h-[2px] rounded-full bg-violet-400 shadow-[0_0_10px_rgba(157,139,191,0.9)]" />
                       )}
                     </button>
                   );
@@ -1922,6 +2028,10 @@ ${fmBlock}${extracted.text || "(در حال بارگذاری محتوای سند
                 filteredSkills.slice(batchStart, visibleEnd).map((item, localIdx) => {
                   const globalIdx = batchStart + localIdx;
                   const active = item.id === selectedSkill?.id;
+                  const subLine = cleanCardDesc(
+                    item.summary,
+                    SKILL_CATEGORY_LABELS[item.categoryFolder] ?? "مهارت تخصصی"
+                  );
                   return (
                     <button
                       key={item.id}
@@ -1932,27 +2042,20 @@ ${fmBlock}${extracted.text || "(در حال بارگذاری محتوای سند
                       onKeyDown={(e) => handleCarouselKeyDown(e, globalIdx)}
                       onClick={() => selectItemByIndex(globalIdx, true)}
                       className={cn(
-                        "group relative flex h-[106px] w-[228px] min-w-[228px] shrink-0 snap-center flex-col justify-between rounded-2xl border p-3 text-start transition-colors duration-200 will-change-transform",
+                        "group relative flex h-[84px] w-[224px] min-w-[224px] shrink-0 snap-center flex-col justify-center gap-1 rounded-2xl border px-3.5 py-2.5 text-start transition-all duration-300 will-change-transform",
                         active
-                          ? "border-violet-400/75 bg-gradient-to-b from-violet-500/[0.22] via-[#0E101B] to-[#080A11] shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_16px_34px_-14px_rgba(167,139,250,0.75)]"
+                          ? "border-violet-400/75 bg-gradient-to-b from-violet-500/[0.22] via-[#0E101B] to-[#080A11] shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_16px_34px_-14px_rgba(157,139,191,0.75)]"
                           : "border-white/[0.09] bg-[#0A0D15]/95 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] hover:border-white/25 hover:bg-[#101422]"
                       )}
                     >
-                      <div className="flex w-full items-center justify-between gap-1.5">
-                        <span className="truncate rounded-md border border-violet-400/30 bg-violet-500/14 px-1.5 py-0.5 text-[9.5px] font-medium text-violet-100">
-                          {SKILL_CATEGORY_LABELS[item.categoryFolder] ?? item.categoryFolder}
-                        </span>
-                        <span className="font-mono text-[9px] text-zinc-400">SKILL</span>
-                      </div>
-
                       <div className="line-clamp-2 text-[12px] font-bold leading-snug text-zinc-100 group-hover:text-white">
-                        {item.title}
+                        {cleanCardTitle(item.title)}
                       </div>
 
-                      <div className="line-clamp-1 text-[10px] text-zinc-400">{item.summary}</div>
+                      <div className="truncate text-[10px] text-zinc-400">{subLine}</div>
 
                       {active && (
-                        <span className="absolute inset-x-5 bottom-0 h-[2px] rounded-full bg-violet-400 shadow-[0_0_10px_rgba(167,139,250,0.9)]" />
+                        <span className="absolute inset-x-5 bottom-0 h-[2px] rounded-full bg-violet-400 shadow-[0_0_10px_rgba(157,139,191,0.9)]" />
                       )}
                     </button>
                   );
@@ -1962,6 +2065,7 @@ ${fmBlock}${extracted.text || "(در حال بارگذاری محتوای سند
                 filteredBrands.slice(batchStart, visibleEnd).map((bItem, localIdx) => {
                   const globalIdx = batchStart + localIdx;
                   const active = bItem.id === selectedBrand?.id;
+                  const subLine = cleanCardDesc(bItem.displayExcerpt, "پالت و سیستم طراحی برند");
                   return (
                     <button
                       key={bItem.id}
@@ -1972,36 +2076,33 @@ ${fmBlock}${extracted.text || "(در حال بارگذاری محتوای سند
                       onKeyDown={(e) => handleCarouselKeyDown(e, globalIdx)}
                       onClick={() => selectItemByIndex(globalIdx, true)}
                       className={cn(
-                        "group relative flex h-[106px] w-[228px] min-w-[228px] shrink-0 snap-center flex-col justify-between rounded-2xl border p-3 text-start transition-colors duration-200 will-change-transform",
+                        "group relative flex h-[84px] w-[224px] min-w-[224px] shrink-0 snap-center flex-col justify-center gap-1 rounded-2xl border px-3.5 py-2.5 text-start transition-all duration-300 will-change-transform",
                         active
-                          ? "border-amber-400/75 bg-gradient-to-b from-amber-400/[0.2] via-[#13100A] to-[#080A11] shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_16px_34px_-14px_rgba(245,197,66,0.65)]"
+                          ? "border-amber-400/75 bg-gradient-to-b from-amber-400/[0.2] via-[#13100A] to-[#080A11] shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_16px_34px_-14px_rgba(212,175,99,0.65)]"
                           : "border-white/[0.09] bg-[#0A0D15]/95 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] hover:border-white/25 hover:bg-[#101422]"
                       )}
                     >
-                      <div className="flex w-full items-center justify-between gap-2">
-                        <div className="flex items-center gap-1">
-                          {bItem.colors.slice(0, 5).map((hex, i) => (
-                            <span
-                              key={i}
-                              aria-hidden="true"
-                              className="h-3 w-3 rounded-full border border-white/30"
-                              style={{ background: hex }}
-                            />
-                          ))}
-                        </div>
-                        <span className="font-mono text-[9px] text-zinc-400">DESIGN.md</span>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="truncate text-[12.5px] font-bold text-zinc-100 group-hover:text-white">
+                          {bItem.displayTitle}
+                        </span>
+                        {bItem.colors.length > 0 && (
+                          <span className="flex shrink-0 items-center gap-0.5" aria-hidden>
+                            {bItem.colors.slice(0, 3).map((hex) => (
+                              <span
+                                key={hex}
+                                className="h-2 w-2 rounded-full border border-white/20"
+                                style={{ backgroundColor: hex }}
+                              />
+                            ))}
+                          </span>
+                        )}
                       </div>
 
-                      <div className="line-clamp-1 text-[12.5px] font-bold text-zinc-100 group-hover:text-white">
-                        {bItem.displayTitle}
-                      </div>
-
-                      <div className="line-clamp-2 text-[10px] leading-relaxed text-zinc-400">
-                        {bItem.displayExcerpt}
-                      </div>
+                      <div className="truncate text-[10px] text-zinc-400">{subLine}</div>
 
                       {active && (
-                        <span className="absolute inset-x-5 bottom-0 h-[2px] rounded-full bg-amber-400 shadow-[0_0_10px_rgba(245,197,66,0.85)]" />
+                        <span className="absolute inset-x-5 bottom-0 h-[2px] rounded-full bg-amber-400 shadow-[0_0_10px_rgba(212,175,99,0.85)]" />
                       )}
                     </button>
                   );
@@ -2027,7 +2128,7 @@ ${fmBlock}${extracted.text || "(در حال بارگذاری محتوای سند
         <header
           onMouseEnter={() => setHeaderHover(true)}
           onMouseLeave={() => setHeaderHover(false)}
-          className="flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/[0.1] bg-gradient-to-l from-[#141024]/95 via-[#090B13]/95 to-[#07080E]/95 px-4 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_12px_36px_-22px_rgba(167,139,250,0.45)] backdrop-blur-xl"
+          className="flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/[0.1] bg-gradient-to-l from-[#141024]/95 via-[#090B13]/95 to-[#07080E]/95 px-4 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_12px_36px_-22px_rgba(157,139,191,0.45)] backdrop-blur-xl"
         >
           <div className="flex min-w-0 items-center gap-3">
             <SkillVaultLogo active={headerHover} />
@@ -2104,7 +2205,6 @@ ${fmBlock}${extracted.text || "(در حال بارگذاری محتوای سند
                 setSelectedPillarId("all");
                 setSelectedSubcatId("all");
                 setSelectedSkillCat("all");
-                setExtFilter("all");
                 setQ("");
                 soundEngine.playSnap();
               }}
@@ -2246,7 +2346,7 @@ ${fmBlock}${extracted.text || "(در حال بارگذاری محتوای سند
               className="flex max-h-[min(90dvh,800px)] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-violet-400/30 bg-[#090B12] shadow-[0_32px_100px_-24px_rgba(0,0,0,0.96)] focus:outline-none"
             >
               {/* Modal Header */}
-              <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] bg-[radial-gradient(100%_150%_at_100%_0%,rgba(167,139,250,0.16),transparent_70%)] px-4 py-3.5">
+              <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] bg-[radial-gradient(100%_150%_at_100%_0%,rgba(157,139,191,0.16),transparent_70%)] px-4 py-3.5">
                 <div className="flex min-w-0 items-center gap-2.5">
                   <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-violet-400/30 bg-violet-500/12 text-violet-300">
                     <BookOpen className="h-4 w-4" />

@@ -17,7 +17,7 @@ const GLYPH_SPRING = {
 };
 
 /**
- * 9 bespoke vector SVG navigation marks — one crafted mark per route, each
+ * 8 bespoke vector SVG navigation marks — one crafted mark per route, each
  * with its own signature domain hover/active micro-animation running on GPU
  * transforms and SVG `pathLength` primitives.
  */
@@ -219,41 +219,7 @@ export const NavGlyph: React.FC<NavGlyphProps> = ({ routeId, hovered, active, ac
         </svg>
       );
 
-    /* 5. استودیو کامپوننت — 3 stacked modular glass slabs that expand on Z-axis */
-    case "components":
-      return (
-        <svg viewBox="0 0 20 20" fill="none" className="h-5 w-5 overflow-visible" aria-hidden>
-          <motion.path
-            d="M10 11.8L17 14.5L10 17.2L3 14.5L10 11.8Z"
-            stroke={strokeMain}
-            strokeWidth="1.35"
-            strokeLinejoin="round"
-            initial={false}
-            animate={{ y: animateHover ? 1.8 : 0, opacity: animateHover ? 0.65 : 0.85 }}
-            transition={GLYPH_SPRING}
-          />
-          <motion.path
-            d="M10 7.4L17 10.1L10 12.8L3 10.1L10 7.4Z"
-            stroke={strokeMain}
-            strokeWidth="1.35"
-            strokeLinejoin="round"
-            fill="#0A0C12"
-            animate={{ y: animateHover ? 0.1 : 0 }}
-            transition={{ ...GLYPH_SPRING, delay: 0.02 }}
-          />
-          <motion.path
-            d="M10 3L17 5.7L10 8.4L3 5.7L10 3Z"
-            stroke={strokeAccent}
-            strokeWidth="1.45"
-            strokeLinejoin="round"
-            fill={active ? `${accent}26` : "#0A0C12"}
-            animate={{ y: animateHover ? -2.0 : 0 }}
-            transition={{ ...GLYPH_SPRING, delay: 0.04 }}
-          />
-        </svg>
-      );
-
-    /* 6. استودیو صدا — 4-bar studio harmonic equalizer waveform */
+    /* 5. استودیو صدا — 4-bar studio harmonic equalizer waveform */
     case "sounds": {
       const bars = [
         { x: 3.5, hRest: 6, hHover: 11, delay: 0 },

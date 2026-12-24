@@ -15,7 +15,6 @@
     { "label": "dashboard", "url": "http://127.0.0.1:4173/#/dashboard", "delay": 2000 },
     { "label": "fonts", "url": "http://127.0.0.1:4173/#/studio/fonts", "delay": 2500 },
     { "label": "motion", "url": "http://127.0.0.1:4173/#/studio/motion", "delay": 2000 },
-    { "label": "components", "url": "http://127.0.0.1:4173/#/studio/components", "delay": 2800 },
     { "label": "sounds", "url": "http://127.0.0.1:4173/#/studio/sounds", "delay": 2000 },
     { "label": "skills", "url": "http://127.0.0.1:4173/#/studio/skills", "delay": 2500 },
     { "label": "engines", "url": "http://127.0.0.1:4173/#/studio/engines", "delay": 2600 },

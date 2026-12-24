@@ -13,17 +13,7 @@ import { PERSIAN_FONT_CATALOG, type PersianFontItem } from "../data/persianFonts
 import { fontFileFor, type FontFileInfo } from "../data/fontFiles";
 import { usePersisted } from "../lib/store";
 import { fetchAsBlob, saveKit, saveUrl } from "../lib/download";
-import {
-  Badge,
-  CodeBlock,
-  CopyButton,
-  Panel,
-  SearchField,
-  Segmented,
-  Slider,
-  Toggle,
-  cn,
-} from "../ui/kit";
+import { CodeBlock, CopyButton, Panel, SearchField, Segmented, cn } from "../ui/kit";
 import { RotaryKnob } from "../ui/RotaryKnob";
 import { DownloadButton } from "../ui/DownloadButton";
 import { faNum } from "../lib/format";
@@ -113,12 +103,12 @@ const FontAtelierLogo: React.FC<{ active?: boolean }> = ({ active = false }) => 
   return (
     <span
       aria-hidden
-      className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-400/35 bg-gradient-to-b from-amber-400/15 via-amber-500/5 to-transparent shadow-[0_0_24px_-8px_rgba(232,179,58,0.85)]"
+      className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-400/35 bg-gradient-to-b from-amber-400/15 via-amber-500/5 to-transparent shadow-[0_0_24px_-8px_rgba(201,164,92,0.85)]"
     >
       <svg viewBox="0 0 36 36" fill="none" className="h-6 w-6 overflow-visible">
         <motion.path
           d="M18 5L27 16L21 27H15L9 16L18 5Z"
-          stroke="#F5C542"
+          stroke="#D4AF63"
           strokeWidth="1.6"
           strokeLinejoin="round"
           animate={
@@ -140,7 +130,7 @@ const FontAtelierLogo: React.FC<{ active?: boolean }> = ({ active = false }) => 
           cx="18"
           cy="19"
           r="2.1"
-          fill="#F5C542"
+          fill="#D4AF63"
           animate={reduced ? undefined : { scale: active ? [1, 1.35, 1] : 1 }}
           transition={{ duration: 0.45 }}
         />
@@ -199,14 +189,14 @@ const StageDecorSvg: React.FC<{ open: boolean }> = ({ open }) => (
       cx="8"
       cy="9.5"
       r="1.7"
-      fill="#F5C542"
+      fill="#D4AF63"
       animate={open ? { scale: 1.25, x: -0.5 } : { scale: 1, x: 0 }}
     />
     <motion.circle
       cx="14"
       cy="9.5"
       r="1.7"
-      fill="#38BDF8"
+      fill="#6E9BB5"
       animate={open ? { scale: 1.25, x: 0.5 } : { scale: 1, x: 0 }}
     />
     <path
@@ -378,13 +368,13 @@ const FontStudio: React.FC = () => {
     fontVariantNumeric: s.tabular ? "tabular-nums" : "normal",
     textShadow:
       (s.glowRadius ?? 0) > 0 && !hasTextPaintEffect
-        ? `0 0 ${s.glowRadius}px rgba(245, 197, 66, 0.58)`
+        ? `0 0 ${s.glowRadius}px rgba(212,175,99, 0.58)`
         : undefined,
     filter:
       (s.glowRadius ?? 0) > 0 && hasTextPaintEffect
-        ? `drop-shadow(0 0 ${Math.round((s.glowRadius ?? 0) * 0.55)}px rgba(245, 197, 66, 0.55))`
+        ? `drop-shadow(0 0 ${Math.round((s.glowRadius ?? 0) * 0.55)}px rgba(212,175,99, 0.55))`
         : undefined,
-    WebkitTextStroke: s.strokeOutline ? "1.35px #F5C542" : undefined,
+    WebkitTextStroke: s.strokeOutline ? "1.35px #D4AF63" : undefined,
     backgroundImage: s.goldFoil
       ? "linear-gradient(135deg, #FFFBEB 0%, #FDE68A 26%, #F59E0B 62%, #D97706 100%)"
       : undefined,
@@ -438,10 +428,8 @@ const FontStudio: React.FC = () => {
   word-spacing: ${s.wordSpacing}px;
   font-variation-settings: "wght" ${s.weight}, "GRAD" ${s.gradAxis ?? 0};
   font-feature-settings: "ss01" ${s.ss01 ? 1 : 0}, "liga" ${s.ligatures ? 1 : 0}, "calt" ${s.ligatures ? 1 : 0};${
-    (s.glowRadius ?? 0) > 0
-      ? `\n  text-shadow: 0 0 ${s.glowRadius}px rgba(245, 197, 66, 0.55);`
-      : ""
-  }${s.strokeOutline ? `\n  -webkit-text-stroke: 1.3px #F5C542;\n  color: transparent;` : ""}
+    (s.glowRadius ?? 0) > 0 ? `\n  text-shadow: 0 0 ${s.glowRadius}px rgba(212,175,99, 0.55);` : ""
+  }${s.strokeOutline ? `\n  -webkit-text-stroke: 1.3px #D4AF63;\n  color: transparent;` : ""}
 }`;
 
   const tailwindSnippet = `<h1
@@ -593,7 +581,7 @@ export const ${font.id.replace(/[^\w]/g, "_")} = localFont({
             isCompareStrip ? "w-[116px] min-w-[116px]" : "w-[134px] min-w-[134px]",
             active
               ? isCompareStrip
-                ? "border-amber-400/65 bg-gradient-to-b from-amber-400/[0.16] to-[#0A0C12] shadow-[0_14px_30px_-14px_rgba(245,197,66,0.7)]"
+                ? "border-amber-400/65 bg-gradient-to-b from-amber-400/[0.16] to-[#0A0C12] shadow-[0_14px_30px_-14px_rgba(212,175,99,0.7)]"
                 : "border-[color:var(--accent)]/65 bg-gradient-to-b from-[color:var(--accent)]/[0.16] to-[#0A0C12] shadow-[0_14px_34px_-14px_rgba(var(--accent-glow),0.8)]"
               : "border-white/[0.07] bg-[#0B0E16]/85 hover:border-white/25 hover:bg-white/[0.05]"
           )}
@@ -612,7 +600,7 @@ export const ${font.id.replace(/[^\w]/g, "_")} = localFont({
           {active && (
             <span
               className="absolute inset-x-4 bottom-0 h-[2px] rounded-full"
-              style={{ backgroundColor: isCompareStrip ? "#F5C542" : "var(--accent)" }}
+              style={{ backgroundColor: isCompareStrip ? "#D4AF63" : "var(--accent)" }}
             />
           )}
         </button>
@@ -892,8 +880,7 @@ export const ${font.id.replace(/[^\w]/g, "_")} = localFont({
   const fontPicker = (
     <Panel
       title={s.compare ? "انتخاب هم‌زمان دو فونت (اصلی / مقایسه)" : "انتخاب خانوادهٔ فونت"}
-      actions={<Badge tone="accent">{faNum(filtered.length)} فونت</Badge>}
-      className="overflow-hidden rounded-[22px]"
+      className="overflow-hidden rounded-[22px] desk:mt-auto"
     >
       <div className="mb-3 flex flex-col gap-2">
         <SearchField value={q} onChange={setQ} placeholder="جستجوی نام فونت…" />
@@ -925,21 +912,21 @@ export const ${font.id.replace(/[^\w]/g, "_")} = localFont({
 
       {filtered.length > 0 ? (
         s.compare ? (
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3.5 pt-1 md:grid-cols-2">
             {/* Primary Font Half */}
-            <div className="rounded-2xl border border-[color:var(--accent)]/20 bg-black/25 p-2.5">
-              <div className="mb-1.5 flex items-center justify-between px-1 text-[10.5px] font-bold text-zinc-200">
+            <div className="flex min-h-[124px] flex-col justify-center rounded-2xl border border-[color:var(--accent)]/25 bg-black/30 px-3.5 py-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+              <div className="mb-2.5 flex items-center justify-between px-1 text-[11px] font-bold text-zinc-200">
                 <span>فونت اول: {font.nameFa.replace(/\s*\(.*?\)\s*/g, "")}</span>
-                <span className="h-2 w-2 rounded-full bg-[color:var(--accent)]" />
+                <span className="h-2 w-2 rounded-full bg-[color:var(--accent)] shadow-[0_0_8px_rgba(var(--accent-glow),0.8)]" />
               </div>
               <div
                 ref={scrollerRef}
                 dir="rtl"
                 aria-label="فونت اول؛ افقی پیمایش کنید"
-                className="flex snap-x snap-mandatory gap-2 overflow-x-auto px-4 py-1.5 studio-scroll"
+                className="flex snap-x snap-mandatory gap-2.5 overflow-x-auto px-2 py-2.5 studio-scroll"
                 style={{
                   maskImage:
-                    "linear-gradient(to right, transparent, #000 22px, #000 calc(100% - 22px), transparent)",
+                    "linear-gradient(to right, transparent, #000 18px, #000 calc(100% - 18px), transparent)",
                 }}
               >
                 {renderFontStrip(s.fontId, selectFont, false)}
@@ -947,19 +934,19 @@ export const ${font.id.replace(/[^\w]/g, "_")} = localFont({
             </div>
 
             {/* Compare Font Half */}
-            <div className="rounded-2xl border border-amber-400/20 bg-black/25 p-2.5">
-              <div className="mb-1.5 flex items-center justify-between px-1 text-[10.5px] font-bold text-amber-200">
+            <div className="flex min-h-[124px] flex-col justify-center rounded-2xl border border-amber-400/25 bg-black/30 px-3.5 py-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+              <div className="mb-2.5 flex items-center justify-between px-1 text-[11px] font-bold text-amber-200">
                 <span>فونت دوم: {compareFont.nameFa.replace(/\s*\(.*?\)\s*/g, "")}</span>
-                <span className="h-2 w-2 rounded-full bg-amber-400" />
+                <span className="h-2 w-2 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.75)]" />
               </div>
               <div
                 ref={compareScrollerRef}
                 dir="rtl"
                 aria-label="فونت دوم مقایسه؛ افقی پیمایش کنید"
-                className="flex snap-x snap-mandatory gap-2 overflow-x-auto px-4 py-1.5 studio-scroll"
+                className="flex snap-x snap-mandatory gap-2.5 overflow-x-auto px-2 py-2.5 studio-scroll"
                 style={{
                   maskImage:
-                    "linear-gradient(to right, transparent, #000 22px, #000 calc(100% - 22px), transparent)",
+                    "linear-gradient(to right, transparent, #000 18px, #000 calc(100% - 18px), transparent)",
                 }}
               >
                 {renderFontStrip(s.compareId, selectCompareFont, true)}
@@ -1033,9 +1020,49 @@ export const ${font.id.replace(/[^\w]/g, "_")} = localFont({
       <Panel
         title="تایپوگرافی"
         actions={
-          <span className="text-[10px] text-zinc-500">
-            {font.isVariable ? "متغیر فعال" : "بکشید بالا/پایین"}
-          </span>
+          font.isVariable ? (
+            <span className="text-[10px] font-medium text-emerald-300">متغیر فعال</span>
+          ) : (
+            <span
+              className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.03]"
+              title="برای تغییر مقدار، پیچ‌ها را بالا یا پایین بکشید"
+              aria-label="راهنمای کشیدن بالا و پایین"
+            >
+              <svg viewBox="0 0 20 20" fill="none" className="h-4 w-4 overflow-visible" aria-hidden>
+                <path
+                  d="M7 5.5L10 2.5L13 5.5"
+                  stroke="rgba(255,255,255,0.45)"
+                  strokeWidth="1.4"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <path
+                  d="M7 14.5L10 17.5L13 14.5"
+                  stroke="rgba(255,255,255,0.45)"
+                  strokeWidth="1.4"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <line
+                  x1="10"
+                  y1="5.5"
+                  x2="10"
+                  y2="14.5"
+                  stroke="rgba(255,255,255,0.16)"
+                  strokeWidth="1.2"
+                  strokeLinecap="round"
+                />
+                <motion.circle
+                  cx="10"
+                  cy="10"
+                  r="2.1"
+                  fill="var(--accent)"
+                  animate={reduced ? undefined : { y: [-3.2, 3.2, -3.2] }}
+                  transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
+                />
+              </svg>
+            </span>
+          )
         }
       >
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -1099,88 +1126,200 @@ export const ${font.id.replace(/[^\w]/g, "_")} = localFont({
             step={2}
             defaultValue={0}
             unit="px"
-            accent="#F5C542"
+            accent="#D4AF63"
             size="sm"
             onChange={(v) => set({ glowRadius: v })}
           />
         </div>
       </Panel>
 
-      <Panel title="جلوه‌های نوری و حرکت">
-        <div className="space-y-2.5">
-          <Toggle
-            label="طلاکوبی روی حروف"
-            checked={Boolean(s.goldFoil)}
-            onChange={(v) => set({ goldFoil: v })}
-          />
-          <Toggle
-            label="حاشیه توخالی پوستری"
-            checked={Boolean(s.strokeOutline)}
-            onChange={(v) => set({ strokeOutline: v })}
-          />
-          <Toggle
-            label="حالت حرکت واژه‌ها"
-            checked={s.kinetic}
-            onChange={(v) => set({ kinetic: v })}
-          />
-          <AnimatePresence initial={false}>
-            {s.kinetic && (
-              <motion.div
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: "auto" }}
-                exit={{ opacity: 0, height: 0 }}
-                transition={{ type: "spring", stiffness: 280, damping: 26 }}
-                className="space-y-3 overflow-hidden pt-2"
-              >
-                <Slider
-                  label="سرعت فنر"
-                  value={s.speed}
-                  min={0.3}
-                  max={2.5}
-                  step={0.1}
-                  format={(v) => `${faNum(v.toFixed(1))}×`}
-                  onChange={(v) => set({ speed: v })}
-                />
-                <Slider
-                  label="تأخیر پله‌ای"
-                  value={s.stagger}
-                  min={0}
-                  max={0.3}
-                  step={0.01}
-                  unit="ثانیه"
-                  format={(v) => faNum(v.toFixed(2))}
-                  onChange={(v) => set({ stagger: v })}
-                />
-              </motion.div>
+      <Panel title="جلوه‌های نوری و مقایسه">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          {/* Start (Right in RTL): Compact inline Spring Speed & Stagger controls */}
+          <div
+            className={cn(
+              "min-w-0 flex-1 space-y-2 transition-opacity",
+              s.kinetic ? "opacity-100" : "opacity-45"
             )}
-          </AnimatePresence>
-        </div>
-      </Panel>
+          >
+            <div className="flex items-center gap-2">
+              <span className="w-[70px] shrink-0 text-[10.5px] font-medium text-zinc-300">
+                سرعت فنر
+              </span>
+              <input
+                type="range"
+                min={0.3}
+                max={2.5}
+                step={0.1}
+                value={s.speed}
+                aria-label="سرعت فنر"
+                disabled={!s.kinetic}
+                onChange={(e) => set({ speed: parseFloat(e.target.value) })}
+                className="h-1.5 min-w-0 flex-1 cursor-pointer appearance-none rounded-full bg-white/10 accent-[#FB7185] disabled:cursor-not-allowed"
+              />
+              <span
+                className="font-numeric w-10 shrink-0 text-end text-[10.5px] font-bold text-rose-200"
+                dir="ltr"
+              >
+                {faNum(s.speed.toFixed(1))}×
+              </span>
+            </div>
 
-      <Panel title="ویژگی‌های پیشرفته قلم">
-        <div className="space-y-2">
-          <Toggle
-            label="اتصال‌های حروف (لیگاتور)"
-            checked={s.ligatures}
-            onChange={(v) => set({ ligatures: v })}
-          />
-          <Toggle
-            label="اعداد و فرم‌های فارسی"
-            checked={s.ss01}
-            onChange={(v) => set({ ss01: v })}
-          />
-          <Toggle
-            label="ارقام جدولی"
-            checked={s.tabular}
-            onChange={(v) => set({ tabular: v })}
-            hint="هم‌عرضی دقیق اعداد در جداول و کارت‌ها"
-          />
-          <Toggle
-            label="مقایسه هم‌زمان دو فونت"
-            checked={s.compare}
-            onChange={(v) => set({ compare: v })}
-            hint="فهرست پایین به دو نیمهٔ مقایسه تقسیم می‌شود"
-          />
+            <div className="flex items-center gap-2">
+              <span className="w-[70px] shrink-0 text-[10.5px] font-medium text-zinc-300">
+                تأخیر پله‌ای
+              </span>
+              <input
+                type="range"
+                min={0}
+                max={0.3}
+                step={0.01}
+                value={s.stagger}
+                aria-label="تأخیر پله‌ای"
+                disabled={!s.kinetic}
+                onChange={(e) => set({ stagger: parseFloat(e.target.value) })}
+                className="h-1.5 min-w-0 flex-1 cursor-pointer appearance-none rounded-full bg-white/10 accent-[#FB7185] disabled:cursor-not-allowed"
+              />
+              <span
+                className="font-numeric w-10 shrink-0 text-end text-[10.5px] font-bold text-zinc-200"
+                dir="ltr"
+              >
+                {faNum(s.stagger.toFixed(2))}s
+              </span>
+            </div>
+          </div>
+
+          {/* End (Left in RTL): Compact bespoke animated toggle buttons */}
+          <div className="flex shrink-0 flex-wrap justify-end gap-1.5 sm:max-w-[238px]">
+            {[
+              {
+                key: "goldFoil",
+                label: "طلاکوبی",
+                active: Boolean(s.goldFoil),
+                onToggle: () => set({ goldFoil: !s.goldFoil }),
+                accent: "#C9A45C",
+              },
+              {
+                key: "strokeOutline",
+                label: "حاشیه توخالی",
+                active: Boolean(s.strokeOutline),
+                onToggle: () => set({ strokeOutline: !s.strokeOutline }),
+                accent: "#6E9BB5",
+              },
+              {
+                key: "kinetic",
+                label: "حرکت واژه‌ها",
+                active: Boolean(s.kinetic),
+                onToggle: () => set({ kinetic: !s.kinetic }),
+                accent: "#FB7185",
+              },
+              {
+                key: "compare",
+                label: "مقایسه دو فونت",
+                active: Boolean(s.compare),
+                onToggle: () => set({ compare: !s.compare }),
+                accent: "#9D8BBF",
+              },
+            ].map((tile) => (
+              <motion.button
+                key={tile.key}
+                type="button"
+                aria-pressed={tile.active}
+                whileHover={reduced ? undefined : { scale: 1.04, y: -1 }}
+                whileTap={reduced ? undefined : { scale: 0.94 }}
+                onClick={() => {
+                  soundEngine.playTick(1.05);
+                  tile.onToggle();
+                }}
+                style={
+                  tile.active
+                    ? {
+                        borderColor: `${tile.accent}66`,
+                        backgroundColor: `${tile.accent}1A`,
+                        boxShadow: `0 6px 18px -10px ${tile.accent}`,
+                      }
+                    : undefined
+                }
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-[10.5px] font-bold transition-colors whitespace-nowrap",
+                  tile.active
+                    ? "text-white"
+                    : "border-white/[0.08] bg-white/[0.025] text-zinc-400 hover:border-white/20 hover:text-zinc-200"
+                )}
+              >
+                <span className="relative flex h-3 w-3 shrink-0 items-center justify-center">
+                  {tile.key === "goldFoil" && (
+                    <motion.span
+                      className="h-2.5 w-2.5 rotate-45 rounded-[2px]"
+                      style={{
+                        background: tile.active
+                          ? "linear-gradient(135deg,#FDE68A,#D97706)"
+                          : "rgba(255,255,255,0.22)",
+                      }}
+                      animate={tile.active && !reduced ? { rotate: [45, 225, 45] } : { rotate: 45 }}
+                      transition={{ duration: 3.4, repeat: Infinity, ease: "easeInOut" }}
+                    />
+                  )}
+                  {tile.key === "strokeOutline" && (
+                    <motion.span
+                      className="h-2.5 w-2.5 rounded-full border-[1.7px]"
+                      style={{
+                        borderColor: tile.active ? tile.accent : "rgba(255,255,255,0.3)",
+                      }}
+                      animate={
+                        tile.active && !reduced ? { scale: [0.85, 1.18, 0.85] } : { scale: 1 }
+                      }
+                      transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
+                    />
+                  )}
+                  {tile.key === "kinetic" && (
+                    <span className="flex items-end gap-[1.5px]">
+                      {[0, 1, 2].map((b) => (
+                        <motion.span
+                          key={b}
+                          className="w-[2px] rounded-full"
+                          style={{
+                            height: b === 1 ? 9 : 6,
+                            backgroundColor: tile.active ? tile.accent : "rgba(255,255,255,0.3)",
+                          }}
+                          animate={
+                            tile.active && !reduced ? { scaleY: [0.55, 1.25, 0.55] } : { scaleY: 1 }
+                          }
+                          transition={{
+                            duration: 1.1,
+                            repeat: Infinity,
+                            delay: b * 0.16,
+                            ease: "easeInOut",
+                          }}
+                        />
+                      ))}
+                    </span>
+                  )}
+                  {tile.key === "compare" && (
+                    <span className="flex items-center gap-[2px]">
+                      <motion.span
+                        className="h-2.5 w-[3.5px] rounded-[1px]"
+                        style={{
+                          backgroundColor: tile.active ? "#D4AF63" : "rgba(255,255,255,0.3)",
+                        }}
+                        animate={tile.active && !reduced ? { y: [-1, 1, -1] } : { y: 0 }}
+                        transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
+                      />
+                      <motion.span
+                        className="h-2.5 w-[3.5px] rounded-[1px]"
+                        style={{
+                          backgroundColor: tile.active ? tile.accent : "rgba(255,255,255,0.2)",
+                        }}
+                        animate={tile.active && !reduced ? { y: [1, -1, 1] } : { y: 0 }}
+                        transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
+                      />
+                    </span>
+                  )}
+                </span>
+                <span>{tile.label}</span>
+              </motion.button>
+            ))}
+          </div>
         </div>
       </Panel>
     </motion.div>
@@ -1194,7 +1333,7 @@ export const ${font.id.replace(/[^\w]/g, "_")} = localFont({
       <header
         onMouseEnter={() => setHeaderHover(true)}
         onMouseLeave={() => setHeaderHover(false)}
-        className="flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/[0.09] bg-gradient-to-l from-[#10121C]/92 via-[#090B13]/92 to-[#0A0C14]/92 px-4 py-2.5 shadow-[0_12px_36px_-22px_rgba(232,179,58,0.45)] backdrop-blur-xl"
+        className="flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/[0.09] bg-gradient-to-l from-[#10121C]/92 via-[#090B13]/92 to-[#0A0C14]/92 px-4 py-2.5 shadow-[0_12px_36px_-22px_rgba(201,164,92,0.45)] backdrop-blur-xl"
       >
         <div className="flex min-w-0 items-center gap-3">
           <FontAtelierLogo active={headerHover} />

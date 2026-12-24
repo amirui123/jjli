@@ -5,10 +5,10 @@
  */
 import { useSyncExternalStore, useCallback } from "react";
 import { TOOLKIT_STATS } from "../data/toolkitStats";
-import { faCount, faNum } from "./format";
+import { faNum } from "./format";
 
 export type RouteId =
-  "home" | "dashboard" | "fonts" | "motion" | "components" | "sounds" | "skills" | "engines" | "ai";
+  "home" | "dashboard" | "fonts" | "motion" | "sounds" | "skills" | "engines" | "ai";
 
 export interface RouteMeta {
   id: RouteId;
@@ -29,7 +29,7 @@ export const ROUTES: RouteMeta[] = [
     labelEn: "Home",
     shortFa: "خانه",
     descFa: "معرفی پلتفرم",
-    accent: "#E8B33A",
+    accent: "#D4AF63",
     glyph: "✦",
   },
   {
@@ -39,7 +39,7 @@ export const ROUTES: RouteMeta[] = [
     labelEn: "Dashboard",
     shortFa: "داشبورد",
     descFa: "نمای کلی همه استودیوها",
-    accent: "#8B5CF6",
+    accent: "#7F8FD1",
     glyph: "▦",
   },
   {
@@ -49,7 +49,7 @@ export const ROUTES: RouteMeta[] = [
     labelEn: "Font Studio",
     shortFa: "فونت",
     descFa: `${faNum(TOOLKIT_STATS.fonts)} خانواده فونت فارسی و نستعلیق`,
-    accent: "#E8B33A",
+    accent: "#D4AF63",
     glyph: "ی",
   },
   {
@@ -59,18 +59,8 @@ export const ROUTES: RouteMeta[] = [
     labelEn: "Motion Studio",
     shortFa: "موشن",
     descFa: "فیزیک فنر، تایم‌لاین و کد زنده",
-    accent: "#22D3EE",
+    accent: "#52A69F",
     glyph: "◇",
-  },
-  {
-    id: "components",
-    path: "/studio/components",
-    labelFa: "استودیو کامپوننت",
-    labelEn: "Components",
-    shortFa: "کامپوننت",
-    descFa: `${faCount(TOOLKIT_STATS.components)} فایل در ${faNum(TOOLKIT_STATS.registries.length)} رجیستری`,
-    accent: "#5EEAD4",
-    glyph: "❖",
   },
   {
     id: "sounds",
@@ -79,7 +69,7 @@ export const ROUTES: RouteMeta[] = [
     labelEn: "Sound Studio",
     shortFa: "صدا",
     descFa: `${faNum(TOOLKIT_STATS.sounds)} افکت سینتز زنده`,
-    accent: "#FB7185",
+    accent: "#C97A7E",
     glyph: "♪",
   },
   {
@@ -89,7 +79,7 @@ export const ROUTES: RouteMeta[] = [
     labelEn: "Skills Studio",
     shortFa: "اسکیل",
     descFa: `${faNum(TOOLKIT_STATS.skills)} اسکیل و ${faNum(TOOLKIT_STATS.brands)} سیستم برند`,
-    accent: "#A78BFA",
+    accent: "#A68BB8",
     glyph: "✧",
   },
   {
@@ -99,7 +89,7 @@ export const ROUTES: RouteMeta[] = [
     labelEn: "Shader Lab",
     shortFa: "شیدر",
     descFa: "شیدرهای GLSL و ممیزی RTL",
-    accent: "#22D3EE",
+    accent: "#5FA882",
     glyph: "◈",
   },
   {
@@ -109,7 +99,7 @@ export const ROUTES: RouteMeta[] = [
     labelEn: "AI Studio",
     shortFa: "هوش مصنوعی",
     descFa: "دیتاست و QLoRA",
-    accent: "#F472B6",
+    accent: "#D4AF63",
     glyph: "◉",
   },
 ];

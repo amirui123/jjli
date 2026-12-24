@@ -120,11 +120,6 @@
       "limit": "260 kB"
     },
     {
-      "name": "data: registries",
-      "path": "dist/assets/data-registries-*.js",
-      "limit": "250 kB"
-    },
-    {
       "name": "data: skills",
       "path": "dist/assets/data-skills-*.js",
       "limit": "210 kB"
@@ -133,11 +128,6 @@
       "name": "SoundStudio (heaviest page)",
       "path": "dist/assets/SoundStudio-*.js",
       "limit": "32 kB"
-    },
-    {
-      "name": "ComponentsStudio",
-      "path": "dist/assets/ComponentsStudio-*.js",
-      "limit": "25 kB"
     },
     {
       "name": "FontStudio",

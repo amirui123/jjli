@@ -1265,7 +1265,7 @@ body {
     rgba(255, 255, 255, 0) 15%,
     rgba(6, 182, 212, 0.18) 35%,
     rgba(99, 102, 241, 0.28) 50%,
-    rgba(245, 158, 11, 0.18) 65%,
+    rgba(201, 154, 92, 0.18) 65%,
     rgba(255, 255, 255, 0) 85%
   );
   background-size: 200% 200%;
@@ -1292,8 +1292,8 @@ body {
    ========================================================================== */
 
 :root {
-  --accent: #e8b33a;
-  --accent-glow: 232, 179, 58;
+  --accent: #c9a45c;
+  --accent-glow: 212, 175, 99;
   --bg: #05060a;
   --panel: #0b0d14;
   --panel-elevated: #101420;
@@ -1342,8 +1342,8 @@ html[data-display-font="font-peyda"] .font-hasti {
     125deg,
     rgba(255, 255, 255, 0) 0%,
     rgba(245, 184, 65, 0.09) 28%,
-    rgba(34, 211, 238, 0.12) 48%,
-    rgba(167, 139, 250, 0.09) 68%,
+    rgba(82, 166, 159, 0.12) 48%,
+    rgba(157, 139, 191, 0.09) 68%,
     rgba(255, 255, 255, 0) 100%
   );
   mix-blend-mode: screen;
@@ -1798,7 +1798,7 @@ html[data-reduced-motion="true"] .aurora-fallback {
 @font-face {
   font-family: "Vazirmatn Numeric";
   src: url("/fonts/Vazirmatn-FD-Regular.woff2") format("woff2");
-  font-weight: 400;
+  font-weight: 400 500;
   font-style: normal;
   font-display: swap;
 }
@@ -1806,7 +1806,7 @@ html[data-reduced-motion="true"] .aurora-fallback {
 @font-face {
   font-family: "Vazirmatn Numeric";
   src: url("/fonts/Vazirmatn-FD-Bold.woff2") format("woff2");
-  font-weight: 700;
+  font-weight: 600 800;
   font-style: normal;
   font-display: swap;
 }
@@ -1862,4 +1862,91 @@ html[data-reduced-motion="true"] .aurora-fallback {
 html[data-reduced-motion="true"] .vault-marquee-left,
 html[data-reduced-motion="true"] .vault-marquee-right {
   animation: none;
+}
+
+/* Silence offscreen below-fold painting & marquees while intro curtain covers screen (Hero stays warm & pre-rasterized for zero portal-exit hitch) */
+@keyframes heroConicSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes heroScrollDrop {
+  0% {
+    transform: translate3d(0, -100%, 0);
+  }
+  100% {
+    transform: translate3d(0, 240%, 0);
+  }
+}
+
+@keyframes heroScrollDot {
+  0%,
+  100% {
+    transform: scale(0.8);
+    opacity: 0.4;
+  }
+  50% {
+    transform: scale(1.25);
+    opacity: 0.95;
+  }
+}
+
+.hero-conic-spin {
+  animation: heroConicSpin 5s linear infinite;
+}
+
+.hero-conic-spin--fast {
+  animation: heroConicSpin 2.1s linear infinite;
+}
+
+.hero-scroll-drop {
+  animation: heroScrollDrop 1.9s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.hero-scroll-dot {
+  animation: heroScrollDot 1.9s ease-in-out infinite;
+}
+
+html[data-reduced-motion="true"] .hero-conic-spin,
+html[data-reduced-motion="true"] .hero-conic-spin--fast,
+html[data-reduced-motion="true"] .hero-scroll-drop,
+html[data-reduced-motion="true"] .hero-scroll-dot,
+html[data-intro-open="1"] .hero-conic-spin,
+html[data-intro-open="1"] .hero-conic-spin--fast,
+html[data-intro-open="1"] .hero-scroll-drop,
+html[data-intro-open="1"] .hero-scroll-dot {
+  animation-play-state: paused !important;
+}
+
+html[data-intro-open="1"] .landing-below-fold {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+html[data-intro-open="1"] .vault-marquee-left,
+html[data-intro-open="1"] .vault-marquee-right,
+html[data-intro-open="1"] .aurora-fallback {
+  animation-play-state: paused !important;
+}
+
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 760px;
+}
+
+/* Keep the frosted glass look intact while reducing expensive GPU readback blur on low-spec/save-data devices */
+html[data-perf-tier="lite"] [class*="backdrop-blur-xl"],
+html[data-perf-tier="lite"] [class*="backdrop-blur-2xl"] {
+  -webkit-backdrop-filter: blur(8px) !important;
+  backdrop-filter: blur(8px) !important;
+}
+
+html[data-perf-tier="lite"] [class*="backdrop-blur-md"],
+html[data-perf-tier="lite"] [class*="backdrop-blur-lg"] {
+  -webkit-backdrop-filter: blur(6px) !important;
+  backdrop-filter: blur(6px) !important;
 }

@@ -2,6 +2,7 @@ import React, { useRef, useState } from "react";
 import { motion, useMotionValue, useReducedMotion, useSpring } from "framer-motion";
 import { ArrowLeft, Compass, Layers } from "lucide-react";
 import { soundEngine } from "../../engines/soundEngine";
+import { cn } from "../../ui/kit";
 
 /**
  * Custom magnetic pointer hook — GPU-only x/y spring offset on non-touch screens.
@@ -88,17 +89,18 @@ export const HeroActionButtons: React.FC<HeroActionButtonsProps> = ({
           className="pointer-events-none absolute -inset-2 rounded-[26px] border border-dashed border-[color:var(--accent)]/40"
         />
 
-        {/* Rotating Multi-Stop Conic Perimeter Beam */}
+        {/* Rotating Multi-Stop Conic Perimeter Beam (GPU CSS, paused behind intro) */}
         <span className="relative flex items-center overflow-hidden rounded-[22px] p-[1.5px]">
           {!primary.reduced && (
-            <motion.span
+            <span
               aria-hidden
-              animate={{ rotate: 360 }}
-              transition={{ duration: primary.hovered ? 2.1 : 5, repeat: Infinity, ease: "linear" }}
-              className="pointer-events-none absolute -inset-[130%] opacity-95"
+              className={cn(
+                "pointer-events-none absolute -inset-[130%] opacity-95",
+                primary.hovered ? "hero-conic-spin--fast" : "hero-conic-spin"
+              )}
               style={{
                 background:
-                  "conic-gradient(from 0deg, transparent 0deg, #fffbeb 28deg, var(--accent) 72deg, #38bdf8 135deg, transparent 210deg)",
+                  "conic-gradient(from 0deg, transparent 0deg, #fffbeb 28deg, var(--accent) 72deg, #6E9BB5 135deg, transparent 210deg)",
               }}
             />
           )}
@@ -191,7 +193,7 @@ export const GatewayFinaleButton: React.FC<{ onClick: () => void }> = ({ onClick
         className="pointer-events-none absolute inset-4 rounded-full blur-2xl"
         style={{
           background:
-            "radial-gradient(circle, rgba(var(--accent-glow),0.45) 0%, rgba(56,189,248,0.22) 55%, transparent 80%)",
+            "radial-gradient(circle, rgba(var(--accent-glow),0.45) 0%, rgba(110,155,181,0.22) 55%, transparent 80%)",
         }}
       />
 
@@ -224,8 +226,8 @@ export const GatewayFinaleButton: React.FC<{ onClick: () => void }> = ({ onClick
             gradientUnits="userSpaceOnUse"
           >
             <stop offset="0%" stopColor="var(--accent)" />
-            <stop offset="35%" stopColor="#38BDF8" />
-            <stop offset="70%" stopColor="#A78BFA" />
+            <stop offset="35%" stopColor="#6E9BB5" />
+            <stop offset="70%" stopColor="#9D8BBF" />
             <stop offset="100%" stopColor="var(--accent)" />
           </linearGradient>
         </defs>
@@ -263,7 +265,6 @@ export const GatewayFinaleButton: React.FC<{ onClick: () => void }> = ({ onClick
                 }
           }
           transition={{ duration: 0.82, ease: [0.22, 1, 0.36, 1] }}
-          style={{ filter: "drop-shadow(0 0 10px rgba(var(--accent-glow),0.7))" }}
         />
       </svg>
 

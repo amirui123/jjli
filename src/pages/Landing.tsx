@@ -9,8 +9,6 @@ import { writePersisted } from "../lib/store";
 import { soundEngine } from "../engines/soundEngine";
 import { faCount } from "../lib/format";
 import { cn } from "../ui/kit";
-import { ShaderSurface } from "../components/ShaderSurface";
-import { SHADERS } from "../engines/shaderLab";
 import { HERO_LINES } from "../shell/introCopy";
 import { HeroActionButtons } from "../components/landing/HeroActionButtons";
 import { ScrollytellingStages } from "../components/landing/ScrollytellingStages";
@@ -53,7 +51,6 @@ export const Landing: React.FC = () => {
 
   const activeHeroFont =
     PERSIAN_FONT_CATALOG.find((f) => f.id === heroFontId) ?? PERSIAN_FONT_CATALOG[0];
-  const heroShader = SHADERS.find((s) => s.id === "mesh-aurora") ?? SHADERS[0];
 
   const { scrollYProgress } = useScroll();
   const smoothProgress = useSpring(scrollYProgress, {
@@ -65,6 +62,7 @@ export const Landing: React.FC = () => {
   const heroParallaxY = useTransform(smoothProgress, [0, 0.22], [0, -48]);
   const mandalaRotate = useTransform(smoothProgress, [0, 0.25], [0, 42]);
   const secondaryRingRotate = useTransform(smoothProgress, [0, 0.25], [0, -28]);
+  const scrollCueOpacity = useTransform(smoothProgress, [0, 0.08], [0.85, 0]);
 
   const onHeroMouseMove = (e: React.PointerEvent<HTMLElement>) => {
     if (reduced || e.pointerType === "touch") return;
@@ -136,38 +134,38 @@ export const Landing: React.FC = () => {
         className="relative flex min-h-[100dvh] flex-col items-center justify-center overflow-hidden px-4 py-12 sm:px-10"
         style={{
           backgroundImage:
-            "radial-gradient(560px circle at var(--hx, 50%) var(--hy, 45%), rgba(var(--accent-glow),0.13), transparent 68%)",
+            "radial-gradient(520px circle at var(--hx, 50%) var(--hy, 45%), rgba(var(--accent-glow),0.08), transparent 68%)",
         }}
       >
-        {/* Ambient GLSL Aurora Field */}
-        <div className="pointer-events-none absolute inset-0 opacity-[0.28]">
-          <ShaderSurface
-            def={heroShader}
-            speed={0.24}
-            scale={1.35}
-            hue={0.12}
-            warp={0.75}
-            grain={0.14}
-            interactive={false}
-            className="h-full w-full"
-          />
-        </div>
+        {/* Subtle Obsidian Radial Aurora Glow (GPU-only, zero exit WebGL stall) */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 opacity-[0.42]"
+          style={{
+            background:
+              "radial-gradient(54% 46% at 50% 42%, rgba(var(--accent-glow),0.12) 0%, rgba(110,155,181,0.05) 42%, transparent 74%)",
+          }}
+        />
 
         {/* Radial Vignette Masking for OLED Contrast */}
         <div
           aria-hidden
           className="pointer-events-none absolute inset-0"
           style={{
-            background: "radial-gradient(62% 62% at 50% 45%, rgba(5,6,10,0.88) 0%, #05060A 86%)",
+            background: "radial-gradient(62% 62% at 50% 45%, rgba(5,6,10,0.93) 0%, #05060A 86%)",
           }}
         />
 
-        {/* Dual Counter-Rotating Persian Kinetic Astrolabe + Calibration Orbit */}
+        {/* Dual Counter-Rotating Persian Kinetic Astrolabe + Subtle Luminous Orbit */}
         <motion.svg
           aria-hidden
           viewBox="0 0 640 640"
-          style={reduced ? undefined : { rotate: mandalaRotate }}
-          className="pointer-events-none absolute h-[min(86vw,640px)] w-[min(86vw,640px)] opacity-[0.07]"
+          style={{
+            ...(reduced ? {} : { rotate: mandalaRotate }),
+            maskImage:
+              "radial-gradient(circle at 50% 50%, rgba(0,0,0,0.08) 0%, rgba(0,0,0,0.4) 36%, #000 64%)",
+          }}
+          className="pointer-events-none absolute h-[min(86vw,640px)] w-[min(86vw,640px)] opacity-[0.19]"
           fill="none"
         >
           <circle
@@ -175,29 +173,37 @@ export const Landing: React.FC = () => {
             cy="320"
             r="272"
             stroke="var(--accent)"
-            strokeWidth="0.7"
-            strokeDasharray="2 9"
+            strokeWidth="0.95"
+            strokeDasharray="3 8"
           />
           <circle
             cx="320"
             cy="320"
             r="218"
-            stroke="rgba(56,189,248,0.45)"
-            strokeWidth="0.6"
+            stroke="rgba(110,155,181,0.6)"
+            strokeWidth="0.8"
             strokeDasharray="16 8"
           />
           <polygon
             points="320,36 520,120 604,320 520,520 320,604 120,520 36,320 120,120"
             stroke="var(--accent)"
-            strokeWidth="0.7"
+            strokeWidth="1.05"
           />
+          <circle cx="320" cy="36" r="3" fill="var(--accent)" />
+          <circle cx="604" cy="320" r="2.5" fill="#6E9BB5" />
+          <circle cx="320" cy="604" r="3" fill="var(--accent)" />
+          <circle cx="36" cy="320" r="2.5" fill="#6E9BB5" />
         </motion.svg>
 
         <motion.svg
           aria-hidden
           viewBox="0 0 640 640"
-          style={reduced ? undefined : { rotate: secondaryRingRotate }}
-          className="pointer-events-none absolute h-[min(68vw,500px)] w-[min(68vw,500px)] opacity-[0.06]"
+          style={{
+            ...(reduced ? {} : { rotate: secondaryRingRotate }),
+            maskImage:
+              "radial-gradient(circle at 50% 50%, rgba(0,0,0,0.08) 0%, rgba(0,0,0,0.38) 38%, #000 68%)",
+          }}
+          className="pointer-events-none absolute h-[min(68vw,500px)] w-[min(68vw,500px)] opacity-[0.15]"
           fill="none"
         >
           <rect
@@ -206,11 +212,16 @@ export const Landing: React.FC = () => {
             width="320"
             height="320"
             rx="42"
-            stroke="rgba(255,255,255,0.45)"
-            strokeWidth="0.65"
+            stroke="rgba(255,255,255,0.55)"
+            strokeWidth="0.85"
           />
-          <circle cx="320" cy="112" r="3" fill="var(--accent)" />
-          <circle cx="320" cy="528" r="3" fill="#38BDF8" />
+          <polygon
+            points="320,96 478,162 544,320 478,478 320,544 162,478 96,320 162,162"
+            stroke="rgba(110,155,181,0.35)"
+            strokeWidth="0.7"
+          />
+          <circle cx="320" cy="112" r="3.5" fill="var(--accent)" />
+          <circle cx="320" cy="528" r="3.5" fill="#6E9BB5" />
         </motion.svg>
 
         <motion.div
@@ -222,9 +233,12 @@ export const Landing: React.FC = () => {
             data-testid="hero-headline"
             style={{
               fontFamily: activeHeroFont.family,
-              lineHeight: activeHeroFont.recommendedLineHeight ?? 1.7,
+              lineHeight:
+                heroFontId === "iran-nastaliq"
+                  ? 2.38
+                  : (activeHeroFont.recommendedLineHeight ?? 1.7),
             }}
-            className="flex w-full flex-col items-center justify-center gap-1.5 text-[clamp(34px,9.5vw,48px)] text-white sm:gap-1.5 sm:text-[58px] lg:text-[68px]"
+            className="inline-flex flex-col items-center justify-center gap-2 overflow-visible text-[clamp(34px,9.5vw,48px)] text-white sm:gap-2 sm:text-[58px] lg:text-[68px]"
           >
             {HERO_LINES.map((line, lineIndex) => {
               const text = line.words.map((w) => w.text).join(" ");
@@ -236,7 +250,7 @@ export const Landing: React.FC = () => {
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ ...SPRING_SILK, delay: 0.14 + lineIndex * 0.14 }}
                   className={cn(
-                    "block will-change-transform",
+                    "block overflow-visible px-3 py-2 will-change-transform",
                     lineIndex === HERO_LINES.length - 1
                       ? "bg-gradient-to-l from-amber-200 via-[color:var(--accent)] to-amber-100 bg-clip-text text-transparent"
                       : "text-zinc-100"
@@ -253,13 +267,13 @@ export const Landing: React.FC = () => {
             initial={{ opacity: 0, y: isMobile ? -18 : -28 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ ...SPRING_SILK, delay: 0.36 }}
-            className="mt-4 max-w-xl px-2 text-[13.5px] leading-relaxed text-zinc-400 sm:text-[15.5px]"
+            className="mt-3 max-w-xl px-2 text-[13.5px] leading-relaxed text-zinc-400 sm:text-[15.5px]"
           >
-            <span className="font-numeric">۶</span> استودیوی تخصصی و آتلیه فونت،{" "}
+            <span className="font-numeric">۵</span> استودیوی تخصصی و آتلیه فونت،{" "}
             <span className="font-numeric">{faCount(DESIGN_LAB_TOTAL_FILES)}</span> اسکیل مهندسی،{" "}
             <span className="font-numeric">{faCount(TOOLKIT_STATS.fonts)}</span> فونت اصیل و{" "}
-            <span className="font-numeric">{faCount(TOOLKIT_STATS.components)}</span> کامپوننت
-            تعاملی — کاملاً رایگان و بومی در مرورگر.
+            <span className="font-numeric">{faCount(TOOLKIT_STATS.sounds)}</span> افکت صوتی — کاملاً
+            رایگان و بومی در مرورگر.
           </motion.p>
 
           {/* Single Focused Choreographed Hero Gateway CTA */}
@@ -297,16 +311,32 @@ export const Landing: React.FC = () => {
             ))}
           </motion.div>
         </motion.div>
+
+        {/* Subtle Corner Scroll-Invitation Motion (GPU CSS, paused behind intro) */}
+        {!reduced && (
+          <motion.div
+            aria-hidden
+            style={{ opacity: scrollCueOpacity }}
+            className="pointer-events-none absolute bottom-6 end-7 z-10 flex flex-col items-center gap-1.5"
+          >
+            <span className="relative h-12 w-px overflow-hidden bg-white/15">
+              <span className="hero-scroll-drop absolute inset-x-0 h-5 bg-gradient-to-b from-transparent via-[color:var(--accent)] to-transparent" />
+            </span>
+            <span className="hero-scroll-dot h-1.5 w-1.5 rounded-full bg-[color:var(--accent)]" />
+          </motion.div>
+        )}
       </section>
 
       {/* =====================================================================
          ACTS 02 -> 06: SCROLL-SCRUBBED MANIFESTO, INTERACTIVE LABS & GATEWAY
          ===================================================================== */}
-      <ScrollytellingStages
-        onOpenPillar={openPillarInSkills}
-        onOpenFont={openFontInStudio}
-        onEnterWorkspace={enterWorkspace}
-      />
+      <div className="landing-below-fold">
+        <ScrollytellingStages
+          onOpenPillar={openPillarInSkills}
+          onOpenFont={openFontInStudio}
+          onEnterWorkspace={enterWorkspace}
+        />
+      </div>
     </div>
   );
 };

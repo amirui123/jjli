@@ -12,7 +12,6 @@ const Landing = lazy(() => import("./pages/Landing"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const FontStudio = lazy(() => import("./pages/FontStudio"));
 const MotionStudio = lazy(() => import("./pages/MotionStudio"));
-const ComponentsStudio = lazy(() => import("./pages/ComponentsStudio"));
 const SoundStudio = lazy(() => import("./pages/SoundStudio"));
 const SkillsStudio = lazy(() => import("./pages/SkillsStudio"));
 const EnginesStudio = lazy(() => import("./pages/EnginesStudio"));
@@ -24,7 +23,6 @@ const PAGES: Record<string, React.LazyExoticComponent<React.FC>> = {
   dashboard: Dashboard,
   fonts: FontStudio,
   motion: MotionStudio,
-  components: ComponentsStudio,
   sounds: SoundStudio,
   skills: SkillsStudio,
   engines: EnginesStudio,
@@ -36,7 +34,6 @@ const TITLES: Record<string, string> = {
   dashboard: "داشبورد",
   fonts: "استودیو فونت",
   motion: "استودیو موشن",
-  components: "استودیو کامپوننت",
   sounds: "استودیو صدا",
   skills: "استودیو مهارت",
   engines: "آزمایشگاه شیدر",

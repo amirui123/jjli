@@ -28,7 +28,7 @@ export const SIDEBAR_GROUPS: SidebarGroupSpec[] = [
   {
     id: "studios",
     labelFa: "استودیوهای ساخت",
-    routes: ["fonts", "motion", "components", "sounds"],
+    routes: ["fonts", "motion", "sounds"],
   },
   {
     id: "vault",

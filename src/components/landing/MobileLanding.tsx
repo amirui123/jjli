@@ -1,28 +1,21 @@
-import React, { useMemo, useRef, useState } from "react";
-import {
-  motion,
-  useInView,
-  useReducedMotion,
-  useScroll,
-  useSpring,
-  useTransform,
-} from "framer-motion";
-import { ArrowLeft, Brain, Cpu, Layers, Waves } from "lucide-react";
-import { SHADERS } from "../../engines/shaderLab";
+import React, { useState } from "react";
+import { motion, useReducedMotion, useScroll, useSpring, useTransform } from "framer-motion";
+import { ArrowLeft } from "lucide-react";
 import { soundEngine } from "../../engines/soundEngine";
 import { faCount } from "../../lib/format";
 import { TOOLKIT_STATS } from "../../data/toolkitStats";
 import { DESIGN_LAB_TOTAL_FILES } from "../../data/designLabManifest";
 import type { PersianFontItem } from "../../data/persianFontsCatalog";
 import { navigate } from "../../lib/router";
-import { BrandLogo } from "../../shell/BrandLogo";
 import { cn } from "../../ui/kit";
-import { ShaderSurface } from "../ShaderSurface";
 import { HeroActionButtons } from "./HeroActionButtons";
 import {
   DualLaneVaultStream,
   GrandGatewayFinale,
+  NeuralBrainArtwork,
   SPRING_PRESETS,
+  SamsungWaveVisualizer,
+  ScrollShaderDeck,
   SpringHarmonicCanvas,
 } from "./ScrollytellingStages";
 
@@ -86,7 +79,7 @@ const MOBILE_FONTS_DECK = [
     sample: "شکوه خطِ فارسی",
     tag: "ارتفاع سطر کشیده",
     fontClass: "font-nastaliq text-[25px] leading-[2.2]",
-    accent: "#E8B33A",
+    accent: "#C9A45C",
     from: { x: 36, y: -24, rotate: 2 },
   },
   {
@@ -104,7 +97,7 @@ const MOBILE_FONTS_DECK = [
     sample: "وزن ۱۰۰ تا ۹۰۰ دقیق",
     tag: "اعداد هم‌عرض رابط",
     fontClass: "font-numeric font-sans text-[17px] font-bold leading-[1.7]",
-    accent: "#22D3EE",
+    accent: "#52A69F",
     from: { x: 36, y: 24, rotate: -1.5 },
   },
   {
@@ -113,7 +106,7 @@ const MOBILE_FONTS_DECK = [
     sample: "توازن هندسی تمیز",
     tag: "کنتراست OLED",
     fontClass: "font-sans text-[17px] font-black leading-[1.7]",
-    accent: "#A78BFA",
+    accent: "#9D8BBF",
     from: { x: -36, y: 24, rotate: 1.5 },
   },
 ] as const;
@@ -133,8 +126,6 @@ export const MobileLanding: React.FC<MobileLandingProps> = ({
   onEnterWorkspace,
 }) => {
   const reduced = useReducedMotion();
-  const shaderRef = useRef<HTMLDivElement | null>(null);
-  const shaderInView = useInView(shaderRef, { amount: 0.15 });
   const [presetIdx, setPresetIdx] = useState(0);
   const activePreset = SPRING_PRESETS[presetIdx];
 
@@ -142,12 +133,7 @@ export const MobileLanding: React.FC<MobileLandingProps> = ({
   const smoothScroll = useSpring(scrollYProgress, { stiffness: 100, damping: 24, mass: 0.5 });
   const ringRotateA = useTransform(smoothScroll, [0, 0.3], [0, 48]);
   const ringRotateB = useTransform(smoothScroll, [0, 0.3], [0, -34]);
-
-  const heroShader = useMemo(() => SHADERS.find((s) => s.id === "mesh-aurora") ?? SHADERS[0], []);
-  const shaderCards = useMemo(() => {
-    const ids = ["mesh-aurora", "persian-kinetic-vortex", "neon-calligraphy-laser"];
-    return ids.map((id) => SHADERS.find((s) => s.id === id) ?? SHADERS[0]);
-  }, []);
+  const scrollCueOpacity = useTransform(smoothScroll, [0, 0.08], [0.8, 0]);
 
   return (
     <div
@@ -157,7 +143,7 @@ export const MobileLanding: React.FC<MobileLandingProps> = ({
       {/* Top Safe-Area Optical Progress Laser */}
       <motion.div
         style={{ scaleX: smoothScroll, transformOrigin: "right" }}
-        className="fixed inset-x-0 top-0 z-50 h-[2.5px] bg-gradient-to-l from-[#E8B33A] via-cyan-400 to-violet-400"
+        className="fixed inset-x-0 top-0 z-50 h-[2.5px] bg-gradient-to-l from-[#C9A45C] via-cyan-400 to-violet-400"
       />
 
       {/* =====================================================================
@@ -167,24 +153,20 @@ export const MobileLanding: React.FC<MobileLandingProps> = ({
         className="relative flex min-h-[100svh] flex-col justify-between overflow-hidden px-4 pb-8"
         style={{ paddingTop: "max(2.25rem, env(safe-area-inset-top, 2.25rem))" }}
       >
-        {/* Subtle Portrait GLSL Aurora & OLED Charcoal Vignette */}
-        <div className="pointer-events-none absolute inset-0 opacity-[0.26]">
-          <ShaderSurface
-            def={heroShader}
-            speed={0.22}
-            scale={1.35}
-            hue={0.12}
-            warp={0.75}
-            grain={0.12}
-            interactive={false}
-            className="h-full w-full"
-          />
-        </div>
+        {/* Subtle Obsidian Portrait Aurora & Charcoal Vignette */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 opacity-[0.46]"
+          style={{
+            background:
+              "radial-gradient(66% 52% at 50% 40%, rgba(212,175,99,0.12) 0%, rgba(110,155,181,0.05) 45%, transparent 76%)",
+          }}
+        />
         <div
           aria-hidden
           className="pointer-events-none absolute inset-0"
           style={{
-            background: "radial-gradient(85% 68% at 50% 42%, rgba(7,9,16,0.78) 0%, #070910 88%)",
+            background: "radial-gradient(85% 68% at 50% 42%, rgba(5,6,10,0.93) 0%, #070910 88%)",
           }}
         />
 
@@ -192,32 +174,40 @@ export const MobileLanding: React.FC<MobileLandingProps> = ({
         <motion.svg
           aria-hidden
           viewBox="0 0 360 360"
-          style={reduced ? undefined : { rotate: ringRotateA }}
-          className="pointer-events-none absolute start-1/2 top-[40%] h-[82vw] max-h-[340px] w-[82vw] max-w-[340px] -translate-x-1/2 -translate-y-1/2 opacity-[0.09]"
+          style={{
+            ...(reduced ? {} : { rotate: ringRotateA }),
+            maskImage:
+              "radial-gradient(circle at 50% 50%, rgba(0,0,0,0.08) 0%, rgba(0,0,0,0.38) 40%, #000 68%)",
+          }}
+          className="pointer-events-none absolute start-1/2 top-[40%] h-[82vw] max-h-[340px] w-[82vw] max-w-[340px] -translate-x-1/2 -translate-y-1/2 opacity-[0.19]"
           fill="none"
         >
           <circle
             cx="180"
             cy="180"
             r="154"
-            stroke="#E8B33A"
-            strokeWidth="0.9"
+            stroke="#C9A45C"
+            strokeWidth="1.05"
             strokeDasharray="3 8"
           />
           <polygon
             points="180,18 294,66 342,180 294,294 180,342 66,294 18,180 66,66"
-            stroke="#22D3EE"
-            strokeWidth="0.8"
+            stroke="#52A69F"
+            strokeWidth="1.0"
           />
         </motion.svg>
         <motion.svg
           aria-hidden
           viewBox="0 0 360 360"
-          style={reduced ? undefined : { rotate: ringRotateB }}
-          className="pointer-events-none absolute start-1/2 top-[40%] h-[62vw] max-h-[260px] w-[62vw] max-w-[260px] -translate-x-1/2 -translate-y-1/2 opacity-[0.08]"
+          style={{
+            ...(reduced ? {} : { rotate: ringRotateB }),
+            maskImage:
+              "radial-gradient(circle at 50% 50%, rgba(0,0,0,0.08) 0%, rgba(0,0,0,0.38) 40%, #000 68%)",
+          }}
+          className="pointer-events-none absolute start-1/2 top-[40%] h-[62vw] max-h-[260px] w-[62vw] max-w-[260px] -translate-x-1/2 -translate-y-1/2 opacity-[0.15]"
           fill="none"
         >
-          <rect x="78" y="78" width="204" height="204" rx="28" stroke="#F4F1EA" strokeWidth="0.8" />
+          <rect x="78" y="78" width="204" height="204" rx="28" stroke="#F4F1EA" strokeWidth="0.9" />
         </motion.svg>
 
         {/* Top Calm Breathing Space + Multi-Direction Calligraphic Hero Headline */}
@@ -226,12 +216,18 @@ export const MobileLanding: React.FC<MobileLandingProps> = ({
             data-testid="hero-headline"
             style={{
               fontFamily: activeHeroFont.family,
-              lineHeight: activeHeroFont.recommendedLineHeight ?? 2.05,
+              lineHeight:
+                heroFontId === "iran-nastaliq"
+                  ? 2.4
+                  : (activeHeroFont.recommendedLineHeight ?? 2.05),
             }}
-            className="flex w-full flex-col items-center justify-center gap-2 text-[clamp(34px,10.2vw,48px)]"
+            className="inline-flex flex-col items-center justify-center gap-2 overflow-visible text-[clamp(34px,10.2vw,48px)]"
           >
             {HERO_CHOREO_LINES.map((line, lIdx) => (
-              <span key={lIdx} className="flex flex-wrap items-center justify-center gap-x-2.5">
+              <span
+                key={lIdx}
+                className="flex flex-wrap items-center justify-center gap-x-2.5 overflow-visible"
+              >
                 {line.words.map((w, wIdx) => (
                   <motion.span
                     key={w.text}
@@ -242,9 +238,9 @@ export const MobileLanding: React.FC<MobileLandingProps> = ({
                       delay: 0.1 + (lIdx * 2 + wIdx) * 0.11,
                     }}
                     className={cn(
-                      "inline-block will-change-transform",
+                      "inline-block overflow-visible px-1.5 py-2 will-change-transform",
                       line.goldLine
-                        ? "bg-gradient-to-l from-amber-200 via-[#E8B33A] to-amber-100 bg-clip-text text-transparent"
+                        ? "bg-gradient-to-l from-amber-200 via-[#C9A45C] to-amber-100 bg-clip-text text-transparent"
                         : "text-[#F4F1EA]"
                     )}
                   >
@@ -259,14 +255,27 @@ export const MobileLanding: React.FC<MobileLandingProps> = ({
             initial={reduced ? undefined : { opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ ...MOBILE_SPRING, delay: 0.52 }}
-            className="mt-4 max-w-[330px] text-[13px] leading-[1.85] text-zinc-300/90"
+            className="mt-3 max-w-[330px] text-[13px] leading-[1.85] text-zinc-300/90"
           >
             <span className="font-numeric">{faCount(DESIGN_LAB_TOTAL_FILES)}</span> اسکیل مهندسی،{" "}
             <span className="font-numeric">{faCount(TOOLKIT_STATS.fonts)}</span> فونت اصیل و{" "}
-            <span className="font-numeric">{faCount(TOOLKIT_STATS.components)}</span> کامپوننت بومی
-            — بهینه‌شده برای موبایل و دسکتاپ.
+            <span className="font-numeric">{faCount(TOOLKIT_STATS.sounds)}</span> افکت صوتی —
+            بهینه‌شده برای موبایل و دسکتاپ.
           </motion.p>
         </div>
+
+        {/* Subtle Mobile Corner Scroll Indicator (GPU CSS, paused behind intro) */}
+        {!reduced && (
+          <motion.div
+            aria-hidden
+            style={{ opacity: scrollCueOpacity }}
+            className="pointer-events-none absolute bottom-28 end-4 z-10 flex flex-col items-center gap-1"
+          >
+            <span className="relative h-8 w-px overflow-hidden bg-white/15">
+              <span className="hero-scroll-drop absolute inset-x-0 h-4 bg-gradient-to-b from-transparent via-[#C9A45C] to-transparent" />
+            </span>
+          </motion.div>
+        )}
 
         {/* Natural Lower Thumb-Zone Action Cluster */}
         <div className="relative z-10 mx-auto w-full max-w-[360px] space-y-4 text-center">
@@ -295,7 +304,7 @@ export const MobileLanding: React.FC<MobileLandingProps> = ({
                     className={cn(
                       "min-h-[38px] rounded-xl px-1.5 text-[10.5px] font-semibold transition-all active:scale-95",
                       active
-                        ? "border border-[#E8B33A]/55 bg-[#E8B33A]/16 text-amber-200 shadow-[0_0_16px_-6px_rgba(232,179,58,0.65)]"
+                        ? "border border-[#C9A45C]/55 bg-[#C9A45C]/16 text-amber-200 shadow-[0_0_16px_-6px_rgba(201,164,92,0.65)]"
                         : "text-zinc-400 hover:text-zinc-200"
                     )}
                   >
@@ -311,249 +320,183 @@ export const MobileLanding: React.FC<MobileLandingProps> = ({
       {/* =====================================================================
           MOBILE ACT 02: BARE BRAND LOGO & MULTI-VECTOR KINETIC MANIFESTO
          ===================================================================== */}
-      <section
-        aria-label="مانیفست مهندسی حرکت"
-        className="relative overflow-hidden bg-gradient-to-b from-[#070910] via-[#0B0F1A] to-[#070910] px-4 py-20 text-center"
-      >
-        <motion.div
-          initial={reduced ? undefined : { opacity: 0, scale: 0.72, rotate: -18 }}
-          whileInView={{ opacity: 1, scale: 1, rotate: 0 }}
-          viewport={{ once: false, amount: 0.35 }}
-          transition={MOBILE_SPRING}
-          className="mx-auto mb-7 flex items-center justify-center"
+      <div className="landing-below-fold">
+        <section
+          aria-label="مانیفست مهندسی حرکت"
+          className="relative overflow-hidden bg-gradient-to-b from-[#070910] via-[#0B0F1A] to-[#070910] px-4 py-20 text-center"
         >
-          <BrandLogo size="lg" bare active />
-        </motion.div>
+          <h2 className="font-hasti mx-auto flex max-w-[340px] flex-wrap items-center justify-center gap-x-2 gap-y-1.5 text-[24px] font-extrabold leading-[1.72] text-[#F4F1EA]">
+            {MOBILE_MANIFESTO_WORDS.map((w, idx) => (
+              <motion.span
+                key={`${w.text}-${idx}`}
+                initial={reduced ? undefined : { opacity: 0, ...w.from }}
+                whileInView={{ opacity: 1, x: 0, y: 0, rotate: 0 }}
+                viewport={{ once: false, amount: 0.3 }}
+                transition={{ ...MOBILE_SPRING, delay: Math.min(0.45, idx * 0.035) }}
+                className={cn(
+                  "inline-block will-change-transform",
+                  "accent" in w &&
+                    w.accent &&
+                    "bg-gradient-to-l from-amber-200 via-[#C9A45C] to-cyan-300 bg-clip-text text-transparent"
+                )}
+              >
+                {w.text}
+              </motion.span>
+            ))}
+          </h2>
+        </section>
 
-        <h2 className="font-hasti mx-auto flex max-w-[340px] flex-wrap items-center justify-center gap-x-2 gap-y-1.5 text-[24px] font-extrabold leading-[1.72] text-[#F4F1EA]">
-          {MOBILE_MANIFESTO_WORDS.map((w, idx) => (
-            <motion.span
-              key={`${w.text}-${idx}`}
-              initial={reduced ? undefined : { opacity: 0, ...w.from }}
-              whileInView={{ opacity: 1, x: 0, y: 0, rotate: 0 }}
-              viewport={{ once: false, amount: 0.3 }}
-              transition={{ ...MOBILE_SPRING, delay: Math.min(0.45, idx * 0.035) }}
-              className={cn(
-                "inline-block will-change-transform",
-                "accent" in w &&
-                  w.accent &&
-                  "bg-gradient-to-l from-amber-200 via-[#E8B33A] to-cyan-300 bg-clip-text text-transparent"
-              )}
-            >
-              {w.text}
-            </motion.span>
-          ))}
-        </h2>
-      </section>
-
-      {/* =====================================================================
+        {/* =====================================================================
           MOBILE ACT 03: SPRING HARMONICS + FONT CARDS + SWIPE SHADERS
          ===================================================================== */}
-      <section aria-label="نمونههای زنده استودیوها" className="space-y-16 px-4 py-12">
-        {/* Lab A: Dramatic Top-Left Card + Multi-Color Ribbons + Thumb Preset Switcher */}
-        <div className="space-y-5">
-          <motion.div
-            initial={reduced ? undefined : { opacity: 0, x: 34 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: false, amount: 0.3 }}
-            transition={MOBILE_SPRING}
-            className="text-start"
-          >
-            <h2 className="font-hasti text-[26px] leading-[1.5] text-[#F4F1EA]">
-              حرکت با معادلات دیفرانسیل فنر؛
-              <span className="block text-cyan-300">نه تایمرهای خطی</span>
-            </h2>
-          </motion.div>
+        <section aria-label="نمونههای زنده استودیوها" className="space-y-16 px-4 py-12">
+          {/* Lab A: Dramatic Top-Left Card + Multi-Color Ribbons + Thumb Preset Switcher */}
+          <div className="space-y-5">
+            <motion.div
+              initial={reduced ? undefined : { opacity: 0, x: 34 }}
+              whileInView={{ opacity: 1, x: 0 }}
+              viewport={{ once: false, amount: 0.3 }}
+              transition={MOBILE_SPRING}
+              className="text-start"
+            >
+              <h2 className="font-hasti text-[26px] leading-[1.5] text-[#F4F1EA]">
+                حرکت با معادلات دیفرانسیل فنر؛
+                <span className="block text-cyan-300">نه تایمرهای خطی</span>
+              </h2>
+            </motion.div>
 
-          <SpringHarmonicCanvas preset={activePreset} compact />
+            <SpringHarmonicCanvas preset={activePreset} compact />
 
-          <div className="grid grid-cols-2 gap-2.5">
-            {SPRING_PRESETS.map((p, idx) => (
+            <div className="grid grid-cols-2 gap-2.5">
+              {SPRING_PRESETS.map((p, idx) => (
+                <motion.button
+                  key={p.id}
+                  type="button"
+                  whileTap={reduced ? undefined : { scale: 0.95 }}
+                  onClick={() => {
+                    soundEngine.playTick(1.05);
+                    setPresetIdx(idx);
+                  }}
+                  className={cn(
+                    "min-h-[44px] rounded-2xl border px-3 text-[12.5px] font-bold transition-colors",
+                    presetIdx === idx
+                      ? "border-cyan-400/60 bg-cyan-400/15 text-white shadow-[0_0_20px_-8px_rgba(82,166,159,0.65)]"
+                      : "border-white/[0.09] bg-[#0B0F1A] text-zinc-300"
+                  )}
+                >
+                  {p.label}
+                </motion.button>
+              ))}
               <motion.button
-                key={p.id}
                 type="button"
                 whileTap={reduced ? undefined : { scale: 0.95 }}
                 onClick={() => {
-                  soundEngine.playTick(1.05);
-                  setPresetIdx(idx);
+                  soundEngine.playSnap();
+                  navigate("/studio/motion");
                 }}
-                className={cn(
-                  "min-h-[44px] rounded-2xl border px-3 text-[12.5px] font-bold transition-colors",
-                  presetIdx === idx
-                    ? "border-cyan-400/60 bg-cyan-400/15 text-white shadow-[0_0_20px_-8px_rgba(34,211,238,0.65)]"
-                    : "border-white/[0.09] bg-[#0B0F1A] text-zinc-300"
-                )}
+                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl border border-cyan-400/45 bg-gradient-to-l from-cyan-400/20 to-cyan-500/10 px-3 text-[12px] font-bold text-cyan-100"
               >
-                {p.label}
+                <span>استودیو موشن</span>
+                <ArrowLeft className="h-3.5 w-3.5" />
               </motion.button>
-            ))}
+            </div>
+          </div>
+
+          {/* Lab B: Stepped Tonal OLED Font Specimen Cards Entering From Opposing Corners */}
+          <div className="space-y-4">
+            <h2 className="font-hasti text-[25px] leading-[1.55] text-[#F4F1EA]">
+              شکوه نستعلیق و تایپوگرافی دقیق
+            </h2>
+
+            <div className="grid grid-cols-2 gap-3">
+              {MOBILE_FONTS_DECK.map((card) => (
+                <motion.button
+                  key={card.id}
+                  type="button"
+                  initial={reduced ? undefined : { opacity: 0, ...card.from }}
+                  whileInView={{ opacity: 1, x: 0, y: 0, rotate: 0 }}
+                  viewport={{ once: false, amount: 0.25 }}
+                  transition={MOBILE_SPRING}
+                  whileTap={reduced ? undefined : { scale: 0.96 }}
+                  onClick={() => onOpenFont(card.id)}
+                  className="flex min-h-[138px] flex-col justify-between overflow-hidden rounded-3xl border border-white/[0.1] bg-[#0E1320] p-3.5 text-start shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-bold" style={{ color: card.accent }}>
+                      {card.name}
+                    </span>
+                    <ArrowLeft className="h-3 w-3 text-zinc-400" />
+                  </div>
+                  <div className={cn("my-1.5 text-white", card.fontClass)}>{card.sample}</div>
+                  <div className="text-[10px] text-zinc-400">{card.tag}</div>
+                </motion.button>
+              ))}
+            </div>
+          </div>
+
+          {/* Lab C: Matching Sticky Scroll-Driven Alternating Shuffle Shader Deck */}
+          <ScrollShaderDeck compact title="شیدرهای زنده در مرورگر" />
+        </section>
+
+        {/* =====================================================================
+          MOBILE ACT 04: COMPACT STAGGERED OBSIDIAN CONSTELLATION PILLARS
+         ===================================================================== */}
+        <DualLaneVaultStream onOpenPillar={onOpenPillar} />
+
+        {/* =====================================================================
+          MOBILE ACT 05: AUTONOMOUS ANIMATED STUDIO CARDS (NO TOUCH REQUIRED)
+         ===================================================================== */}
+        <section aria-label="سایر استودیوها" className="px-4 py-12">
+          <div className="grid grid-cols-2 gap-3">
             <motion.button
               type="button"
-              whileTap={reduced ? undefined : { scale: 0.95 }}
+              initial={reduced ? undefined : { opacity: 0, x: 24, y: 16 }}
+              whileInView={{ opacity: 1, x: 0, y: 0 }}
+              viewport={{ once: false, amount: 0.2 }}
+              transition={MOBILE_SPRING}
+              whileTap={reduced ? undefined : { scale: 0.96 }}
               onClick={() => {
                 soundEngine.playSnap();
-                navigate("/studio/motion");
+                navigate("/studio/sounds");
               }}
-              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl border border-cyan-400/45 bg-gradient-to-l from-cyan-400/20 to-cyan-500/10 px-3 text-[12px] font-bold text-cyan-100"
+              className="flex min-h-[146px] flex-col justify-between overflow-hidden rounded-[26px_14px_26px_14px] border border-rose-400/30 bg-gradient-to-br from-[#160E17] via-[#0B0D14] to-[#080A10] p-3.5 text-start"
             >
-              <span>استودیو موشن</span>
-              <ArrowLeft className="h-3.5 w-3.5" />
+              <div className="flex w-full items-center justify-center py-1">
+                <SamsungWaveVisualizer reduced={reduced} compact />
+              </div>
+              <h3 className="mt-2 font-hasti text-[15.5px] leading-snug text-white">
+                سینت‌سایزر صدا
+              </h3>
+            </motion.button>
+
+            <motion.button
+              type="button"
+              initial={reduced ? undefined : { opacity: 0, x: -24, y: 16 }}
+              whileInView={{ opacity: 1, x: 0, y: 0 }}
+              viewport={{ once: false, amount: 0.2 }}
+              transition={MOBILE_SPRING}
+              whileTap={reduced ? undefined : { scale: 0.96 }}
+              onClick={() => {
+                soundEngine.playSnap();
+                navigate("/studio/ai");
+              }}
+              className="flex min-h-[146px] flex-col justify-between overflow-hidden rounded-[14px_26px_14px_26px] border border-fuchsia-400/30 bg-gradient-to-bl from-[#150E1E] via-[#0B0D14] to-[#080A10] p-3.5 text-start"
+            >
+              <div className="flex w-full items-center justify-center py-1">
+                <NeuralBrainArtwork reduced={reduced} compact />
+              </div>
+              <h3 className="mt-2 font-hasti text-[15.5px] leading-snug text-white">
+                هوش مصنوعی و پرامپت
+              </h3>
             </motion.button>
           </div>
-        </div>
+        </section>
 
-        {/* Lab B: Stepped Tonal OLED Font Specimen Cards Entering From Opposing Corners */}
-        <div className="space-y-4">
-          <h2 className="font-hasti text-[25px] leading-[1.55] text-[#F4F1EA]">
-            شکوه نستعلیق و تایپوگرافی دقیق
-          </h2>
-
-          <div className="grid grid-cols-2 gap-3">
-            {MOBILE_FONTS_DECK.map((card) => (
-              <motion.button
-                key={card.id}
-                type="button"
-                initial={reduced ? undefined : { opacity: 0, ...card.from }}
-                whileInView={{ opacity: 1, x: 0, y: 0, rotate: 0 }}
-                viewport={{ once: false, amount: 0.25 }}
-                transition={MOBILE_SPRING}
-                whileTap={reduced ? undefined : { scale: 0.96 }}
-                onClick={() => onOpenFont(card.id)}
-                className="flex min-h-[138px] flex-col justify-between overflow-hidden rounded-3xl border border-white/[0.1] bg-[#0E1320] p-3.5 text-start shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold" style={{ color: card.accent }}>
-                    {card.name}
-                  </span>
-                  <ArrowLeft className="h-3 w-3 text-zinc-400" />
-                </div>
-                <div className={cn("my-1.5 text-white", card.fontClass)}>{card.sample}</div>
-                <div className="text-[10px] text-zinc-400">{card.tag}</div>
-              </motion.button>
-            ))}
-          </div>
-        </div>
-
-        {/* Lab C: Portrait Swipeable GLSL Shader Deck */}
-        <div ref={shaderRef} className="space-y-4">
-          <h2 className="font-hasti text-center text-[25px] text-[#F4F1EA]">
-            شیدرهای زنده در مرورگر
-          </h2>
-          <div className="flex snap-x snap-mandatory gap-3.5 overflow-x-auto px-2 pb-2 studio-scroll">
-            {shaderCards.map((shader, idx) => (
-              <motion.button
-                key={shader.id}
-                type="button"
-                aria-label={shader.nameFa}
-                initial={reduced ? undefined : { opacity: 0, y: 24, scale: 0.92 }}
-                whileInView={{ opacity: 1, y: 0, scale: 1 }}
-                viewport={{ once: false, amount: 0.2 }}
-                transition={{ ...MOBILE_SPRING, delay: idx * 0.08 }}
-                whileTap={reduced ? undefined : { scale: 0.97 }}
-                onClick={() => {
-                  soundEngine.playSnap();
-                  navigate("/studio/engines");
-                }}
-                className="relative h-56 w-[78vw] max-w-[290px] shrink-0 snap-center overflow-hidden rounded-[26px] border border-white/[0.12] bg-[#0B0E17]"
-              >
-                <ShaderSurface
-                  def={shader}
-                  paused={!shaderInView}
-                  speed={0.45}
-                  scale={1.2}
-                  hue={idx === 0 ? 0.1 : idx === 1 ? 0.55 : 0.78}
-                  warp={0.95}
-                  grain={0.12}
-                  interactive={false}
-                  className="h-full w-full"
-                />
-              </motion.button>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* =====================================================================
-          MOBILE ACT 04: AUTO-STREAMING BIDIRECTIONAL 11 PILLARS
-         ===================================================================== */}
-      <DualLaneVaultStream onOpenPillar={onOpenPillar} />
-
-      {/* =====================================================================
-          MOBILE ACT 05: COMPACT OLED STEPPED STUDIO CARDS (OPPOSING VECTORS)
-         ===================================================================== */}
-      <section aria-label="سایر استودیوها" className="space-y-3 px-4 py-12">
-        <motion.button
-          type="button"
-          initial={reduced ? undefined : { opacity: 0, x: 42 }}
-          whileInView={{ opacity: 1, x: 0 }}
-          viewport={{ once: false, amount: 0.2 }}
-          transition={MOBILE_SPRING}
-          whileTap={reduced ? undefined : { scale: 0.97 }}
-          onClick={() => {
-            soundEngine.playSnap();
-            navigate("/studio/components");
-          }}
-          className="flex w-full items-center justify-between gap-3 rounded-3xl border border-emerald-400/25 bg-[#0D121D] p-4 text-start"
-        >
-          <div className="space-y-1">
-            <span className="font-numeric inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-300">
-              <Layers className="h-3.5 w-3.5" />
-              <span>{faCount(TOOLKIT_STATS.components)} سورس کامپوننت</span>
-            </span>
-            <h3 className="font-hasti text-[19px] text-white">استودیو کامپوننت و الگوهای رابط</h3>
-          </div>
-          <ArrowLeft className="h-4 w-4 shrink-0 text-emerald-300" />
-        </motion.button>
-
-        <div className="grid grid-cols-2 gap-3">
-          <motion.button
-            type="button"
-            initial={reduced ? undefined : { opacity: 0, x: 34, y: 20 }}
-            whileInView={{ opacity: 1, x: 0, y: 0 }}
-            viewport={{ once: false, amount: 0.2 }}
-            transition={MOBILE_SPRING}
-            whileTap={reduced ? undefined : { scale: 0.97 }}
-            onClick={() => {
-              soundEngine.playSnap();
-              navigate("/studio/sounds");
-            }}
-            className="flex flex-col justify-between rounded-3xl border border-rose-400/25 bg-[#120E16] p-4 text-start"
-          >
-            <div className="flex items-center justify-between">
-              <Waves className="h-4 w-4 text-rose-400" />
-              <span className="font-numeric text-[10px] font-bold text-rose-300">
-                {faCount(TOOLKIT_STATS.sounds)} صدا
-              </span>
-            </div>
-            <h3 className="mt-4 font-hasti text-[17px] text-white">سینت‌سایزر صدا</h3>
-          </motion.button>
-
-          <motion.button
-            type="button"
-            initial={reduced ? undefined : { opacity: 0, x: -34, y: 20 }}
-            whileInView={{ opacity: 1, x: 0, y: 0 }}
-            viewport={{ once: false, amount: 0.2 }}
-            transition={MOBILE_SPRING}
-            whileTap={reduced ? undefined : { scale: 0.97 }}
-            onClick={() => {
-              soundEngine.playSnap();
-              navigate("/studio/ai");
-            }}
-            className="flex flex-col justify-between rounded-3xl border border-fuchsia-400/25 bg-[#130E1C] p-4 text-start"
-          >
-            <div className="flex items-center justify-between">
-              <Cpu className="h-4 w-4 text-fuchsia-400" />
-              <Brain className="h-4 w-4 text-fuchsia-300" />
-            </div>
-            <h3 className="mt-4 font-hasti text-[17px] text-white">هوش مصنوعی و پرامپت</h3>
-          </motion.button>
-        </div>
-      </section>
-
-      {/* =====================================================================
+        {/* =====================================================================
           MOBILE ACT 06: VOLUMETRIC SOLAR HORIZON GATEWAY FINALE
          ===================================================================== */}
-      <GrandGatewayFinale onEnterWorkspace={onEnterWorkspace} />
+        <GrandGatewayFinale onEnterWorkspace={onEnterWorkspace} />
+      </div>
     </div>
   );
 };

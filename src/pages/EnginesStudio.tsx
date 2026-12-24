@@ -1,21 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import {
-  BadgeCheck,
-  Check,
-  Code2,
-  Gauge,
-  Languages,
-  Layers,
-  Pause,
-  Play,
-  RefreshCw,
-  RotateCcw,
-  ShieldCheck,
-  Sparkles,
-  Type,
-  X,
-} from "lucide-react";
+import { Code2, Pause, Play, RefreshCw, RotateCcw, X } from "lucide-react";
 import {
   SHADERS,
   SHADER_CATEGORY_LABEL,
@@ -24,15 +9,13 @@ import {
   shaderSource,
   type ShaderCategory,
 } from "../engines/shaderLab";
-import { auditPersianCopy, auditRtlMotionCode } from "../engines/persianEngines";
 import { ShaderSurface } from "../components/ShaderSurface";
 import { usePersisted } from "../lib/store";
 import { saveKit, saveText } from "../lib/download";
-import { Badge, CodeBlock, CopyButton, Panel, SearchField, Segmented, cn } from "../ui/kit";
+import { Badge, CodeBlock, CopyButton, Panel, SearchField, cn } from "../ui/kit";
 import { RotaryKnob } from "../ui/RotaryKnob";
 import { DownloadButton } from "../ui/DownloadButton";
 import { faNum } from "../lib/format";
-import { useToast } from "../ui/Toast";
 
 /* --------------------------------------------------------------- settings */
 
@@ -45,11 +28,11 @@ interface ShaderSettings {
   lens: number;
   chroma: number;
   vignette: number;
+  mouseMode: number;
   glyphText: string;
   glyphFont: string;
   paused: boolean;
   interactive: boolean;
-  mode: "shader" | "rtl";
 }
 
 const DEFAULT: ShaderSettings = {
@@ -61,12 +44,29 @@ const DEFAULT: ShaderSettings = {
   lens: 0.55,
   chroma: 0.35,
   vignette: 35,
+  mouseMode: 0,
   glyphText: "نور خط جان کد رمز هکر ۰ ۱ ۲ ۳ ۴ ۵ ۶ ۷ ۸ ۹",
   glyphFont: '"Vazirmatn", "Hasti", sans-serif',
   paused: false,
   interactive: true,
-  mode: "shader",
 };
+
+const MOUSE_PHYSICS_MODES: { id: number; label: string }[] = [
+  { id: 0, label: "عدسی محدب" },
+  { id: 1, label: "گرداب جذب‌کننده" },
+  { id: 2, label: "دفع مغناطیسی" },
+  { id: 3, label: "موج آب" },
+  { id: 4, label: "سیاهچاله جاذبه" },
+  { id: 5, label: "پراکندگی ذرات" },
+  { id: 6, label: "ذره‌بین دقیق" },
+  { id: 7, label: "شکست منشور" },
+  { id: 8, label: "توربولانس سیال" },
+  { id: 9, label: "تقارن آینه‌ای" },
+  { id: 10, label: "کشش کشسان" },
+  { id: 11, label: "مدار چرخشی" },
+  { id: 12, label: "موج شوک" },
+  { id: 13, label: "موزاییک موضعی" },
+];
 
 const CATEGORY_ORDER: (ShaderCategory | "all")[] = [
   "all",
@@ -105,46 +105,6 @@ const SHADER_PRESETS: {
   },
 ];
 
-const SAMPLE_CODE = `export function PriceCard({ amount }: { amount: number }) {
-  return (
-    <div dir="ltr" className="space-x-3 ml-4 border-l border-white/10 rounded-l-xl pr-2">
-      <ArrowLeft className="h-4 w-4" />
-      <div className="text-left uppercase tracking-widest">قیمت ويژه</div>
-      <span>{amount} تومان</span>
-      <div>می خواهم بخرم</div>
-    </div>
-  );
-}`;
-
-const RTL_PRESETS = [
-  {
-    id: "broken",
-    label: "کد پر از باگ RTL",
-    code: SAMPLE_CODE,
-  },
-  {
-    id: "mixed",
-    label: "ترکیب فارسی و لاتین",
-    code: `const stats = { users: 12480 };\nexport const Stats = () => (\n  <section className="flex px-4">\n    <h3>کاربران فعال: {stats.users}</h3>\n    <span className="text-right">API v2 — 99.9%</span>\n  </section>\n);`,
-  },
-  {
-    id: "clean",
-    label: "نسخه پاک‌شده",
-    code: `export function PriceCard({ amount }: { amount: number }) {
-  return (
-    <div className="flex items-center gap-3 ps-4 border-s border-white/10 rounded-s-xl pe-2">
-      <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" />
-      <div className="text-start">قیمت ویژه</div>
-      <span>{faNum(amount)} تومان</span>
-      <div>می‌خواهم بخرم</div>
-    </div>
-  );
-}`,
-  },
-];
-
-const SAMPLE_COPY = `قیمت ويژه 129000 تومان ، براي كاربري كه مي خواهد سريع خريد كند . ميزان تخفيف 15 درصد است.`;
-
 /* ------------------------------------------------------------- custom SVGs */
 
 /** Bespoke animated SVG prism/wave emblem for GPU Shader Lab header. */
@@ -153,7 +113,7 @@ const ShaderPrismLogo: React.FC<{ active?: boolean }> = ({ active = false }) => 
   return (
     <span
       aria-hidden="true"
-      className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-cyan-400/35 bg-gradient-to-b from-cyan-400/15 via-violet-500/10 to-transparent shadow-[0_0_24px_-8px_rgba(34,211,238,0.85)]"
+      className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-cyan-400/35 bg-gradient-to-b from-cyan-400/15 via-violet-500/10 to-transparent shadow-[0_0_24px_-8px_rgba(82,166,159,0.85)]"
     >
       <svg viewBox="0 0 36 36" fill="none" className="h-6 w-6 overflow-visible">
         <motion.polygon
@@ -173,7 +133,7 @@ const ShaderPrismLogo: React.FC<{ active?: boolean }> = ({ active = false }) => 
         />
         <motion.path
           d="M 4 19 Q 11 13, 18 19 T 32 19"
-          stroke="#22D3EE"
+          stroke="#52A69F"
           strokeWidth="1.8"
           strokeLinecap="round"
           animate={reduced ? undefined : active ? { scaleY: [1, -1, 1] } : { scaleY: 1 }}
@@ -184,7 +144,7 @@ const ShaderPrismLogo: React.FC<{ active?: boolean }> = ({ active = false }) => 
           }}
           style={{ originX: "18px", originY: "19px" }}
         />
-        <circle cx="18" cy="18" r="2.2" fill="#F472B6" />
+        <circle cx="18" cy="18" r="2.2" fill="#C97A8A" />
       </svg>
     </span>
   );
@@ -200,14 +160,10 @@ export const EnginesStudio: React.FC = () => {
   });
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<ShaderCategory | "all">("all");
-  const [code, setCode] = useState(SAMPLE_CODE);
-  const [copyText, setCopyText] = useState(SAMPLE_COPY);
-  const [toastState, setToastState] = useState<string | null>(null);
   const [headerHover, setHeaderHover] = useState(false);
   const [sourceOpen, setSourceOpen] = useState(false);
   const [mobileTab, setMobileTab] = useState<"stage" | "settings" | "list">("stage");
 
-  const toast = useToast();
   const reduced = useReducedMotion();
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const sourceTriggerRef = useRef<HTMLButtonElement | null>(null);
@@ -215,7 +171,6 @@ export const EnginesStudio: React.FC = () => {
   const wasSourceOpenRef = useRef(false);
 
   const shader = SHADERS.find((x) => x.id === pick.id) ?? SHADERS[0];
-  const mode = s.mode === "rtl" ? "rtl" : "shader";
 
   const speedVal = s.speed ?? DEFAULT.speed;
   const scaleVal = s.scale ?? DEFAULT.scale;
@@ -239,11 +194,6 @@ export const EnginesStudio: React.FC = () => {
       c === "all" ? SHADERS.length : SHADERS.filter((x) => x.category === c).length,
     []
   );
-
-  const audit = useMemo(() => auditRtlMotionCode(code), [code]);
-  const fixedAudit = useMemo(() => auditRtlMotionCode(audit.fixedCode), [audit.fixedCode]);
-  const copyAudit = useMemo(() => auditPersianCopy(copyText), [copyText]);
-  const critical = audit.issues.filter((i) => i.severity === "critical").length;
 
   const glslSourceText = useMemo(() => shaderSource(shader), [shader]);
 
@@ -380,48 +330,6 @@ uniforms:
       },
     ]);
 
-  const downloadAudit = () => {
-    const md = [
-      "# گزارش ممیزی RTL",
-      "",
-      `امتیاز: ${audit.score}/100`,
-      `یافته‌ها: ${audit.issues.length} (${critical} بحرانی)`,
-      "",
-      "## یافته‌ها",
-      ...audit.issues.map(
-        (i) =>
-          `- [${i.severity === "critical" ? "x" : " "}] ${i.titleFa}\n  - قاعده: ${i.rule}\n  - نمونه: \`${i.match}\`\n  - اصلاح: ${i.fixFa}`
-      ),
-      "",
-      "## کد اصلاح‌شده",
-      "```tsx",
-      audit.fixedCode,
-      "```",
-      "",
-      `## بازرسی دوباره: امتیاز ${fixedAudit.score}/100`,
-      ...fixedAudit.issues.map(
-        (i) => `- ${i.severity === "critical" ? "🔴" : "🟡"} ${i.titleFa} → ${i.fixFa}`
-      ),
-      "",
-      "## ممیزی متن",
-      ...copyAudit.issues.map((i) => `- ${i.titleFa} → ${i.fixFa}`),
-      "",
-      copyAudit.cleaned,
-    ].join("\n");
-    saveText(md, "rtl-audit.md", "text/markdown;charset=utf-8");
-    return true;
-  };
-
-  const copyFix = async () => {
-    try {
-      await navigator.clipboard.writeText(audit.fixedCode);
-      setToastState("کد اصلاح‌شده کپی شد");
-      setTimeout(() => setToastState(null), 1600);
-    } catch {
-      toast.push("کپی ممکن نشد", { tone: "error" });
-    }
-  };
-
   /* ----------------------------------------------------------------- stage */
 
   const shaderStage = (
@@ -437,6 +345,7 @@ uniforms:
           lens={lensVal}
           chroma={chromaVal}
           vignette={vignetteVal / 100}
+          mouseMode={s.mouseMode ?? 0}
           paused={s.paused}
           interactive={s.interactive}
           glyphText={s.glyphText}
@@ -467,154 +376,58 @@ uniforms:
             placeholder="حروف یا واژه‌های فارسی برای باران ماتریکس…"
             className="min-w-[170px] flex-1 rounded-lg border border-white/[0.08] bg-black/60 px-2.5 py-1 text-[11.5px] text-zinc-200 outline-none focus:border-[color:var(--accent)]/50"
           />
-          <div className="flex flex-wrap items-center gap-1">
+          <div
+            role="group"
+            aria-label="حالت آمادهٔ حروف و فونت شیدر"
+            className="flex flex-wrap items-center gap-1 rounded-xl border border-white/[0.08] bg-black/50 p-0.5"
+          >
             {[
-              { label: "الفبا", text: "" },
-              { label: "نور و خط", text: "نور خط جان حق هو لا موج روح" },
-              { label: "هکری", text: "کد رمز هکر صفر یک شبکه نود ۰ ۱" },
-            ].map((p) => (
-              <button
-                key={p.label}
-                type="button"
-                onClick={() => set({ glyphText: p.text })}
-                className="rounded-md border border-white/[0.08] bg-white/[0.03] px-2 py-1 text-[10px] text-zinc-300 transition-colors hover:border-[color:var(--accent)]/45 hover:text-white"
-              >
-                {p.label}
-              </button>
-            ))}
+              {
+                id: "calligraphy",
+                label: "خوشنویسی و هنری",
+                font: '"IranNastaliq", serif',
+                text: "نور خط جان حق هو لا موج روح",
+              },
+              {
+                id: "modern",
+                label: "تایپوگرافی مدرن",
+                font: '"Vazirmatn", "Hasti", sans-serif',
+                text: "",
+              },
+              {
+                id: "cyber",
+                label: "کد و سایبری",
+                font: '"Vazir Code", monospace',
+                text: "کد رمز هکر صفر یک شبکه نود ۰ ۱",
+              },
+            ].map((mode) => {
+              const active =
+                (s.glyphFont ?? DEFAULT.glyphFont) === mode.font &&
+                (s.glyphText ?? DEFAULT.glyphText) === mode.text;
+              const fontMatched = (s.glyphFont ?? DEFAULT.glyphFont) === mode.font;
+              return (
+                <button
+                  key={mode.id}
+                  type="button"
+                  aria-pressed={active || fontMatched}
+                  onClick={() => set({ glyphFont: mode.font, glyphText: mode.text })}
+                  className={cn(
+                    "rounded-lg px-2.5 py-1 text-[10.5px] font-semibold transition-all",
+                    active
+                      ? "bg-[color:var(--accent)]/20 text-white ring-1 ring-inset ring-[color:var(--accent)]/45"
+                      : fontMatched
+                        ? "bg-white/[0.07] text-zinc-100"
+                        : "text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200"
+                  )}
+                >
+                  {mode.label}
+                </button>
+              );
+            })}
           </div>
-          <Segmented
-            size="sm"
-            value={s.glyphFont ?? DEFAULT.glyphFont}
-            onChange={(v) => set({ glyphFont: v })}
-            options={[
-              { value: '"Vazirmatn", "Hasti", sans-serif', label: "وزیرمتن" },
-              { value: '"IranNastaliq", serif', label: "نستعلیق" },
-              { value: '"Vazir Code", monospace', label: "کد" },
-            ]}
-          />
         </div>
       )}
     </Panel>
-  );
-
-  const rtlStage = (
-    <div className="space-y-3">
-      <Panel padded={false} className="overflow-hidden rounded-[22px]">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] px-3.5 py-2.5">
-          <div className="flex items-center gap-2">
-            <h2 className="font-hasti text-[17px] text-white">ممیزی RTL و متن فارسی</h2>
-            <Badge tone={critical ? "danger" : "success"}>{faNum(audit.issues.length)} یافته</Badge>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <CopyButton text={audit.fixedCode} label="کپی اصلاح" compact />
-          </div>
-        </div>
-        <div className="grid grid-cols-3 gap-px bg-white/[0.04]">
-          {[
-            {
-              k: "امتیاز",
-              v: faNum(audit.score),
-              tone:
-                audit.score > 70
-                  ? "text-emerald-300"
-                  : audit.score > 40
-                    ? "text-amber-300"
-                    : "text-rose-300",
-            },
-            { k: "بحرانی", v: faNum(critical), tone: "text-rose-300" },
-            { k: "هشدار", v: faNum(audit.issues.length - critical), tone: "text-amber-300" },
-          ].map((m) => (
-            <div key={m.k} className="bg-[#0D0D10] px-3 py-2 text-center">
-              <div className="text-[10px] text-zinc-500">{m.k}</div>
-              <div className={cn("font-numeric text-[20px] font-bold", m.tone)}>{m.v}</div>
-            </div>
-          ))}
-        </div>
-      </Panel>
-
-      <Panel
-        title="کد خودت را بچسبان"
-        subtitle="لحظه‌ای تحلیل می‌شود"
-        actions={<Badge>{faNum(code.length)} کاراکتر</Badge>}
-      >
-        <textarea
-          value={code}
-          onChange={(e) => setCode(e.target.value)}
-          dir="ltr"
-          spellCheck={false}
-          aria-label="کد TSX برای ممیزی RTL"
-          rows={7}
-          className="w-full resize-y rounded-xl border border-white/[0.08] bg-black/50 p-2.5 font-mono text-[11px] leading-relaxed text-zinc-200 outline-none focus:border-[color:var(--accent)]/50"
-        />
-        <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          {RTL_PRESETS.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              onClick={() => setCode(p.code)}
-              className="rounded-lg border border-white/[0.08] px-2.5 py-1 text-[10.5px] text-zinc-400 transition-colors hover:border-white/20 hover:text-white"
-            >
-              {p.label}
-            </button>
-          ))}
-          <button
-            type="button"
-            onClick={copyFix}
-            className="ms-auto inline-flex items-center gap-1 rounded-lg bg-[color:var(--accent)] px-2.5 py-1 text-[10.5px] font-bold text-black"
-          >
-            <Check className="h-3 w-3" />
-            {toastState ?? "کپی نسخه اصلاح‌شده"}
-          </button>
-        </div>
-      </Panel>
-
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-        <Panel title="قبل" subtitle="کد فعلی">
-          <CodeBlock code={code} language="tsx" maxLines={10} />
-        </Panel>
-        <Panel
-          title="بعد"
-          subtitle={`اصلاح خودکار ${faNum(audit.issues.length)} مورد · بازرسی دوباره ${faNum(fixedAudit.issues.length)} یافته`}
-          actions={
-            <Badge tone={fixedAudit.issues.length ? "accent" : "success"}>
-              {faNum(fixedAudit.score)}/۱۰۰
-            </Badge>
-          }
-        >
-          <CodeBlock code={audit.fixedCode} language="tsx" maxLines={10} />
-        </Panel>
-      </div>
-
-      <Panel title="ممیزی متن فارسی" subtitle="نیم‌فاصله، حروف عربی، ارقام و علائم">
-        <textarea
-          value={copyText}
-          onChange={(e) => setCopyText(e.target.value)}
-          aria-label="متن فارسی برای ممیزی نگارشی"
-          rows={2}
-          className="w-full resize-y rounded-xl border border-white/[0.08] bg-black/50 p-2.5 text-[12px] leading-relaxed text-zinc-200 outline-none focus:border-[color:var(--accent)]/50"
-        />
-        <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
-          <div className="rounded-lg border border-white/[0.07] bg-white/[0.02] p-2">
-            <div className="mb-1 flex items-center gap-1 text-[10px] text-zinc-500">
-              <Type className="h-3 w-3" /> نسخه استاندارد
-            </div>
-            <p className="text-[11.5px] leading-relaxed text-zinc-200">{copyAudit.cleaned}</p>
-          </div>
-          <div className="rounded-lg border border-white/[0.07] bg-white/[0.02] p-2">
-            <div className="mb-1 flex items-center gap-1 text-[10px] text-zinc-500">
-              <Languages className="h-3 w-3" /> {faNum(copyAudit.issues.length)} نکته
-            </div>
-            <ul className="space-y-1 text-[10.5px] text-zinc-400">
-              {copyAudit.issues.map((i) => (
-                <li key={i.id}>• {i.titleFa}</li>
-              ))}
-              {copyAudit.issues.length === 0 && <li className="text-emerald-300">متن تمیز است</li>}
-            </ul>
-          </div>
-        </div>
-      </Panel>
-    </div>
   );
 
   /* -------------------------------------------------------------- settings */
@@ -716,7 +529,7 @@ uniforms:
           max={1.5}
           step={0.05}
           defaultValue={DEFAULT.lens}
-          accent="#22D3EE"
+          accent="#52A69F"
           size="sm"
           format={(v) => faNum(v.toFixed(2))}
           onChange={(v) => set({ lens: v })}
@@ -728,7 +541,7 @@ uniforms:
           max={1.5}
           step={0.05}
           defaultValue={DEFAULT.chroma}
-          accent="#F472B6"
+          accent="#C97A8A"
           size="sm"
           format={(v) => faNum(v.toFixed(2))}
           onChange={(v) => set({ chroma: v })}
@@ -740,7 +553,7 @@ uniforms:
           max={1.5}
           step={0.05}
           defaultValue={DEFAULT.grain}
-          accent="#A78BFA"
+          accent="#9D8BBF"
           size="sm"
           format={(v) => faNum(v.toFixed(2))}
           onChange={(v) => set({ grain: v })}
@@ -779,46 +592,48 @@ uniforms:
     </Panel>
   );
 
-  const rtlSettings = (
-    <div className="space-y-3">
-      <Panel title="قواعد فعال" className="rounded-[22px]">
-        <ul className="space-y-1.5 text-[10.5px] text-zinc-400">
-          {[
-            "فاصله و گوشه منطقی (ms/me/ps/pe، border-s/e)",
-            'split("") و اتصال حروف فارسی',
-            "tracking و letter-spacing در خط متصل",
-            "انیمیشن layout در برابر GPU transform",
-            "space-x در چیدمان RTL",
-            "حروف عربی ي/ك و نیم‌فاصله می/نمی",
-            'ارقام فارسی و ایزوله‌سازی dir="ltr"',
-            "آینه‌سازی آیکون جهت‌دار",
-          ].map((r) => (
-            <li key={r} className="flex gap-1.5">
-              <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[color:var(--accent)]" />
-              <span>{r}</span>
-            </li>
-          ))}
-        </ul>
-      </Panel>
+  /* Standalone Horizontal Scrollable Strip: 14 Interactive WebGL Cursor Physics Modes */
+  const mousePhysicsStrip = (
+    <div
+      role="group"
+      aria-label="فیزیک حرکت موس روی شیدر"
+      className="flex items-center gap-2.5 overflow-hidden rounded-2xl border border-white/[0.08] bg-[#090B12]/92 px-3 py-2 shadow-[0_12px_30px_-18px_rgba(0,0,0,0.85)]"
+    >
+      <div className="flex shrink-0 items-center gap-1.5 border-e border-white/[0.08] pe-2.5">
+        <span className="h-1.5 w-1.5 rounded-full bg-cyan-400 shadow-[0_0_8px_#52A69F]" />
+        <span className="whitespace-nowrap text-[11px] font-bold text-zinc-200">
+          فیزیک حرکت موس
+        </span>
+      </div>
 
-      <Panel title="آمار لحظه‌ای" className="rounded-[22px]">
-        <div className="grid grid-cols-2 gap-2">
-          {[
-            { k: "امتیاز", v: faNum(audit.score), i: Gauge },
-            { k: "یافته کد", v: faNum(audit.issues.length), i: Layers },
-            { k: "بحرانی", v: faNum(critical), i: ShieldCheck },
-            { k: "نکته متن", v: faNum(copyAudit.issues.length), i: Languages },
-          ].map((x) => (
-            <div key={x.k} className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-2.5">
-              <div className="flex items-center gap-1 text-[10px] text-zinc-500">
-                <x.i className="h-3 w-3" />
-                <span>{x.k}</span>
-              </div>
-              <div className="font-numeric mt-0.5 text-[16px] font-bold text-zinc-100">{x.v}</div>
-            </div>
-          ))}
-        </div>
-      </Panel>
+      <div
+        dir="rtl"
+        className="flex min-w-0 flex-1 snap-x snap-proximity items-center gap-1.5 overflow-x-auto pb-0.5 studio-scroll"
+        style={{
+          maskImage:
+            "linear-gradient(to right, transparent, #000 16px, #000 calc(100% - 16px), transparent)",
+        }}
+      >
+        {MOUSE_PHYSICS_MODES.map((m) => {
+          const active = (s.mouseMode ?? 0) === m.id;
+          return (
+            <button
+              key={m.id}
+              type="button"
+              aria-pressed={active}
+              onClick={() => set({ mouseMode: m.id, interactive: true })}
+              className={cn(
+                "shrink-0 snap-center whitespace-nowrap rounded-xl border px-3 py-1.5 text-[10.5px] font-medium transition-all",
+                active
+                  ? "border-cyan-400/60 bg-cyan-400/18 font-bold text-white shadow-[0_6px_16px_-8px_rgba(82,166,159,0.7)]"
+                  : "border-white/[0.07] bg-white/[0.025] text-zinc-400 hover:border-white/20 hover:text-zinc-100"
+              )}
+            >
+              {m.label}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 
@@ -888,36 +703,18 @@ uniforms:
                 aria-pressed={active}
                 onClick={() => selectShader(item.id, true)}
                 className={cn(
-                  "group relative flex w-[166px] min-w-[166px] shrink-0 snap-center flex-col items-start justify-between gap-2 rounded-2xl border p-2.5 text-start transition-all duration-200 will-change-transform",
+                  "group relative flex w-[188px] min-w-[188px] shrink-0 snap-center flex-col items-start justify-center gap-1 rounded-2xl border px-3.5 py-3 text-start transition-all duration-200 will-change-transform",
                   active
-                    ? "scale-[1.02] border-cyan-400/65 bg-gradient-to-b from-cyan-400/[0.15] to-[#0A0C12] shadow-[0_14px_34px_-14px_rgba(34,211,238,0.65)]"
+                    ? "scale-[1.02] border-cyan-400/65 bg-gradient-to-b from-cyan-400/[0.15] to-[#0A0C12] shadow-[0_14px_34px_-14px_rgba(82,166,159,0.65)]"
                     : "border-white/[0.08] bg-[#0B0E16]/85 hover:-translate-y-0.5 hover:border-white/25 hover:bg-white/[0.05]"
                 )}
               >
-                <div className="flex w-full items-center gap-2">
-                  <span
-                    aria-hidden="true"
-                    className="h-7 w-7 shrink-0 rounded-lg border border-white/15 shadow-inner"
-                    style={{
-                      background: `conic-gradient(from ${item.preset.hue * 360}deg, var(--accent), #22D3EE, #A78BFA, var(--accent))`,
-                    }}
-                  />
-                  <div className="min-w-0 flex-1">
-                    <span className="block truncate text-[12px] font-bold text-zinc-100 group-hover:text-white">
-                      {item.nameFa}
-                    </span>
-                    <span className="block truncate font-mono text-[9px] text-zinc-500" dir="ltr">
-                      <bdi dir="ltr">{item.nameEn}</bdi>
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex w-full items-center justify-between text-[9.5px] text-zinc-400">
-                  <span>{SHADER_CATEGORY_LABEL[item.category]}</span>
-                  <span className="font-numeric text-zinc-500">
-                    {faNum(item.preset.speed.toFixed(2))}×
-                  </span>
-                </div>
+                <span className="block w-full truncate text-[12.5px] font-bold text-zinc-100 group-hover:text-white">
+                  {item.nameFa}
+                </span>
+                <span className="block w-full truncate text-[10px] leading-relaxed text-zinc-400">
+                  {item.descFa}
+                </span>
 
                 {active && (
                   <span className="absolute inset-x-4 bottom-0 h-[2px] rounded-full bg-cyan-400" />
@@ -932,71 +729,6 @@ uniforms:
     </Panel>
   );
 
-  const rtlList = (
-    <Panel
-      title="یافته‌های ممیزی"
-      actions={
-        <Badge tone={critical ? "danger" : "success"}>
-          {faNum(audit.issues.length + copyAudit.issues.length)} مورد
-        </Badge>
-      }
-      className="rounded-[22px]"
-    >
-      {audit.issues.length === 0 && copyAudit.issues.length === 0 ? (
-        <div className="flex items-center justify-center gap-2 rounded-xl border border-emerald-500/25 bg-emerald-500/[0.06] p-3">
-          <BadgeCheck className="h-5 w-5 text-emerald-400" />
-          <p className="text-[12px] text-emerald-300">کد و متن فارسی کاملاً تمیز است</p>
-        </div>
-      ) : (
-        <div className="flex gap-2.5 overflow-x-auto pb-1 studio-scroll">
-          {audit.issues.map((issue) => (
-            <div
-              key={issue.id}
-              className={cn(
-                "w-[250px] shrink-0 rounded-xl border p-2.5",
-                issue.severity === "critical"
-                  ? "border-rose-500/25 bg-rose-500/[0.06]"
-                  : "border-amber-500/20 bg-amber-500/[0.05]"
-              )}
-            >
-              <div className="flex items-center gap-1.5">
-                <span
-                  className={cn(
-                    "h-1.5 w-1.5 rounded-full",
-                    issue.severity === "critical" ? "bg-rose-400" : "bg-amber-400"
-                  )}
-                />
-                <span className="truncate text-[10.5px] font-semibold text-zinc-200">
-                  {issue.rule}
-                </span>
-              </div>
-              <p className="mt-1 line-clamp-2 text-[10px] leading-relaxed text-zinc-400">
-                {issue.titleFa}
-              </p>
-              {issue.match && (
-                <code
-                  dir="ltr"
-                  className="mt-1.5 block truncate rounded bg-black/45 px-1.5 py-0.5 font-mono text-[9px] text-zinc-300"
-                >
-                  {issue.match}
-                </code>
-              )}
-            </div>
-          ))}
-          {copyAudit.issues.map((issue) => (
-            <div
-              key={issue.id}
-              className="w-[230px] shrink-0 rounded-xl border border-white/[0.08] bg-white/[0.025] p-2.5"
-            >
-              <div className="text-[10.5px] font-semibold text-zinc-200">{issue.titleFa}</div>
-              <p className="mt-1 text-[10px] leading-relaxed text-zinc-400">{issue.fixFa}</p>
-            </div>
-          ))}
-        </div>
-      )}
-    </Panel>
-  );
-
   /* ----------------------------------------------------------------- shell */
 
   return (
@@ -1005,97 +737,41 @@ uniforms:
       <header
         onMouseEnter={() => setHeaderHover(true)}
         onMouseLeave={() => setHeaderHover(false)}
-        className="flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/[0.09] bg-gradient-to-l from-[#0C1520]/92 via-[#090B13]/92 to-[#0A0C14]/92 px-4 py-2.5 shadow-[0_12px_36px_-22px_rgba(34,211,238,0.45)] backdrop-blur-xl"
+        className="flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/[0.09] bg-gradient-to-l from-[#0C1520]/92 via-[#090B13]/92 to-[#0A0C14]/92 px-4 py-2.5 shadow-[0_12px_36px_-22px_rgba(82,166,159,0.45)] backdrop-blur-xl"
       >
         <div className="flex min-w-0 items-center gap-3">
-          <ShaderPrismLogo active={headerHover || (!s.paused && mode === "shader")} />
+          <ShaderPrismLogo active={headerHover || !s.paused} />
           <h1 className="font-hasti truncate text-[20px] font-extrabold leading-snug text-white sm:text-[24px]">
             آزمایشگاه شیدر و گرافیک GPU
           </h1>
         </div>
 
         <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
-          <div
-            role="group"
-            aria-label="حالت استودیو"
-            className="inline-flex items-center gap-1 rounded-xl border border-white/[0.09] bg-black/45 p-1"
+          <motion.button
+            ref={sourceTriggerRef}
+            type="button"
+            whileHover={reduced ? undefined : { y: -2 }}
+            whileTap={reduced ? undefined : { scale: 0.96 }}
+            onClick={() => setSourceOpen(true)}
+            className="group inline-flex h-9 items-center gap-2 rounded-xl border border-cyan-400/40 bg-cyan-400/12 px-3.5 text-[11.5px] font-bold text-cyan-200 transition-colors hover:border-cyan-300 hover:bg-cyan-400/20 hover:text-white"
           >
-            <button
-              type="button"
-              onClick={() => {
-                set({ mode: "shader" });
-                setCat("all");
-              }}
-              aria-pressed={mode === "shader"}
-              className={cn(
-                "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors",
-                mode === "shader"
-                  ? "bg-cyan-400/18 text-white ring-1 ring-inset ring-cyan-400/40"
-                  : "text-zinc-400 hover:text-zinc-200"
-              )}
-            >
-              <Sparkles className="h-3 w-3 text-cyan-300" />
-              <span>شیدرها</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                set({ mode: "rtl" });
-                setCat("all");
-              }}
-              aria-pressed={mode === "rtl"}
-              className={cn(
-                "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors",
-                mode === "rtl"
-                  ? "bg-[color:var(--accent)]/18 text-white ring-1 ring-inset ring-[color:var(--accent)]/40"
-                  : "text-zinc-400 hover:text-zinc-200"
-              )}
-            >
-              <ShieldCheck className="h-3 w-3 text-[color:var(--accent)]" />
-              <span>ممیزی کد RTL</span>
-            </button>
-          </div>
+            <Code2 className="h-3.5 w-3.5 transition-transform duration-300 group-hover:rotate-12" />
+            <span>مشاهده سورس GLSL</span>
+          </motion.button>
 
-          {mode === "shader" ? (
-            <>
-              <motion.button
-                ref={sourceTriggerRef}
-                type="button"
-                whileHover={reduced ? undefined : { y: -2 }}
-                whileTap={reduced ? undefined : { scale: 0.96 }}
-                onClick={() => setSourceOpen(true)}
-                className="group inline-flex h-9 items-center gap-2 rounded-xl border border-cyan-400/40 bg-cyan-400/12 px-3.5 text-[11.5px] font-bold text-cyan-200 transition-colors hover:border-cyan-300 hover:bg-cyan-400/20 hover:text-white"
-              >
-                <Code2 className="h-3.5 w-3.5 transition-transform duration-300 group-hover:rotate-12" />
-                <span>مشاهده سورس GLSL</span>
-              </motion.button>
-
-              <DownloadButton
-                label="دانلود کیت"
-                filename={`rtl-shader-${shader.id}.zip`}
-                onDownload={downloadKit}
-                variant="outline"
-              />
-            </>
-          ) : (
-            <DownloadButton
-              label="دانلود گزارش"
-              filename="rtl-audit.md"
-              onDownload={downloadAudit}
-              variant="outline"
-            />
-          )}
+          <DownloadButton
+            label="دانلود کیت"
+            filename={`rtl-shader-${shader.id}.zip`}
+            onDownload={downloadKit}
+            variant="outline"
+          />
 
           <motion.button
             type="button"
             whileHover={reduced ? undefined : { rotate: -180 }}
             whileTap={reduced ? undefined : { scale: 0.9 }}
             transition={{ type: "spring", stiffness: 320, damping: 20 }}
-            onClick={() => {
-              reset();
-              setCode(SAMPLE_CODE);
-              setCopyText(SAMPLE_COPY);
-            }}
+            onClick={() => reset()}
             aria-label="بازنشانی تنظیمات"
             title="بازنشانی"
             className="flex h-9 w-9 items-center justify-center rounded-full border border-white/12 bg-white/[0.04] text-zinc-300 transition-colors hover:border-white/25 hover:text-white"
@@ -1110,18 +786,11 @@ uniforms:
         aria-label="پنل‌های استودیو"
         className="sticky top-14 z-20 flex shrink-0 items-center gap-1 rounded-2xl border border-white/[0.09] bg-[#090B12]/95 p-1 shadow-[0_14px_34px_-14px_rgba(0,0,0,0.95)] backdrop-blur-xl lg:top-2 desk:hidden"
       >
-        {(mode === "shader"
-          ? [
-              { id: "stage", label: "بوم شیدر" },
-              { id: "settings", label: "کنترلرهای GPU" },
-              { id: "list", label: "کتابخانه شیدر" },
-            ]
-          : [
-              { id: "stage", label: "ویرایشگر ممیزی" },
-              { id: "settings", label: "قواعد و آمار" },
-              { id: "list", label: "یافته‌ها" },
-            ]
-        ).map((tab) => (
+        {[
+          { id: "stage", label: "بوم شیدر" },
+          { id: "settings", label: "کنترلرهای GPU" },
+          { id: "list", label: "کتابخانه شیدر" },
+        ].map((tab) => (
           <button
             key={tab.id}
             type="button"
@@ -1146,7 +815,7 @@ uniforms:
             data-rail="stage"
             className={cn("min-w-0 desk:col-span-5", mobileTab !== "stage" && "hidden desk:block")}
           >
-            {mode === "shader" ? shaderStage : rtlStage}
+            {shaderStage}
           </section>
 
           <section
@@ -1156,15 +825,19 @@ uniforms:
               mobileTab !== "settings" && "hidden desk:block"
             )}
           >
-            {mode === "shader" ? shaderSettings : rtlSettings}
+            {shaderSettings}
           </section>
         </div>
+
+        <section className={cn("min-w-0", mobileTab !== "stage" && "hidden desk:block")}>
+          {mousePhysicsStrip}
+        </section>
 
         <section
           data-rail="list"
           className={cn("min-w-0", mobileTab !== "list" && "hidden desk:block")}
         >
-          {mode === "shader" ? shaderList : rtlList}
+          {shaderList}
         </section>
       </div>
 
@@ -1187,7 +860,7 @@ uniforms:
               transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
               className="flex max-h-[min(88dvh,760px)] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-cyan-400/30 bg-[#090B12] shadow-[0_32px_100px_-24px_rgba(0,0,0,0.96)]"
             >
-              <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] bg-[radial-gradient(100%_150%_at_100%_0%,rgba(34,211,238,0.14),transparent_70%)] px-4 py-3.5">
+              <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] bg-[radial-gradient(100%_150%_at_100%_0%,rgba(82,166,159,0.14),transparent_70%)] px-4 py-3.5">
                 <div className="flex items-center gap-2.5">
                   <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-cyan-400/30 bg-cyan-400/10 text-cyan-300">
                     <Code2 className="h-4 w-4" />

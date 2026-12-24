@@ -13,6 +13,7 @@ interface Props {
   lens?: number;
   chroma?: number;
   vignette?: number;
+  mouseMode?: number;
   paused?: boolean;
   interactive?: boolean;
   glyphText?: string;
@@ -92,14 +93,20 @@ const DEFAULT_PERSIAN_GLYPHS: readonly string[] = [
   "∞",
 ];
 
+const glyphAtlasCache = new Map<string, HTMLCanvasElement>();
+
 /**
- * Generates an 8x8 (64-cell, 512x512) high-contrast glyph texture atlas
+ * Generates (and caches) an 8x8 (64-cell, 512x512) high-contrast glyph texture atlas
  * containing real Persian letters, digits, words, and optional user text.
  */
 function buildPersianGlyphAtlas(
   customText?: string,
   fontFamily = '"Vazirmatn", "Hasti", sans-serif'
 ): HTMLCanvasElement {
+  const cacheKey = `${customText?.trim() ?? ""}||${fontFamily}`;
+  const cached = glyphAtlasCache.get(cacheKey);
+  if (cached) return cached;
+
   const canvas = document.createElement("canvas");
   canvas.width = 512;
   canvas.height = 512;
@@ -140,15 +147,19 @@ function buildPersianGlyphAtlas(
     const fontSize = isWord ? (token.length > 2 ? 22 : 28) : 38;
     ctx.font = `700 ${fontSize}px ${fontFamily}`;
 
-    // Soft bloom halo in green/blue + crisp core in red/white
-    ctx.shadowColor = "rgba(255, 255, 255, 0.65)";
-    ctx.shadowBlur = 5;
+    // Crisp glyph core with lightweight contour halo (avoids costly CPU shadowBlur passes)
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
+    ctx.lineWidth = 3;
+    ctx.strokeText(token, cx, cy);
     ctx.fillStyle = "#FFFFFF";
     ctx.fillText(token, cx, cy);
-
-    ctx.shadowBlur = 0;
-    ctx.fillText(token, cx, cy);
   }
+
+  if (glyphAtlasCache.size >= 8) {
+    const oldestKey = glyphAtlasCache.keys().next().value;
+    if (oldestKey !== undefined) glyphAtlasCache.delete(oldestKey);
+  }
+  glyphAtlasCache.set(cacheKey, canvas);
 
   return canvas;
 }
@@ -180,6 +191,7 @@ export const ShaderSurface: React.FC<Props> = ({
   lens = 0.55,
   chroma = 0.35,
   vignette = 0.35,
+  mouseMode = 0,
   paused,
   interactive,
   glyphText,
@@ -190,6 +202,14 @@ export const ShaderSurface: React.FC<Props> = ({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [restoreNonce, setRestoreNonce] = useState(0);
+  const [introReady, setIntroReady] = useState<boolean>(
+    () => typeof document === "undefined" || !document.documentElement.dataset.introOpen
+  );
+  const [inView, setInView] = useState(false);
+  const [compileArmed, setCompileArmed] = useState(false);
+  const wasBlockedByIntroRef = useRef<boolean>(
+    typeof document !== "undefined" && Boolean(document.documentElement.dataset.introOpen)
+  );
   const stateRef = useRef({
     speed,
     scale,
@@ -199,6 +219,7 @@ export const ShaderSurface: React.FC<Props> = ({
     lens,
     chroma,
     vignette,
+    mouseMode,
     paused,
     interactive,
   });
@@ -218,6 +239,7 @@ export const ShaderSurface: React.FC<Props> = ({
     lens,
     chroma,
     vignette,
+    mouseMode,
     paused,
     interactive,
   };
@@ -239,6 +261,61 @@ export const ShaderSurface: React.FC<Props> = ({
   }, []);
 
   useEffect(() => {
+    const sync = () => {
+      const open = Boolean(document.documentElement.dataset.introOpen);
+      if (open) wasBlockedByIntroRef.current = true;
+      setIntroReady(!open);
+    };
+    sync();
+    window.addEventListener("rtmlab:intro-visibility", sync);
+    return () => window.removeEventListener("rtmlab:intro-visibility", sync);
+  }, []);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    if (typeof IntersectionObserver === "undefined") {
+      setInView(true);
+      return;
+    }
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) {
+          setInView(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: "260px 0px" }
+    );
+    io.observe(canvas);
+    return () => io.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!introReady) {
+      setCompileArmed(false);
+      return;
+    }
+    if (!inView) {
+      // Intro already finished well before this offscreen shader scrolls into view.
+      wasBlockedByIntroRef.current = false;
+      setCompileArmed(false);
+      return;
+    }
+    if (!wasBlockedByIntroRef.current) {
+      setCompileArmed(true);
+      return;
+    }
+    // Let the portal exit reveal settle cleanly before compiling the Hero WebGL shader.
+    const timer = window.setTimeout(() => {
+      wasBlockedByIntroRef.current = false;
+      setCompileArmed(true);
+    }, 240);
+    return () => window.clearTimeout(timer);
+  }, [introReady, inView]);
+
+  useEffect(() => {
+    if (!compileArmed) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const gl = canvas.getContext("webgl", {
@@ -301,16 +378,19 @@ export const ShaderSurface: React.FC<Props> = ({
     gl.enableVertexAttribArray(loc);
     gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
 
-    // Build and upload the 8x8 Persian Glyph Texture Atlas to TEXTURE0
-    const glyphTexture = gl.createTexture();
-    const atlasCanvas = buildPersianGlyphAtlas(glyphText, glyphFont);
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, glyphTexture);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlasCanvas);
+    // Build and upload the 8x8 Persian Glyph Texture Atlas to TEXTURE0 only when shader uses it
+    let glyphTexture: WebGLTexture | null = null;
+    if (def.scene.includes("u_glyphTex") || def.scene.includes("persianGlyph")) {
+      glyphTexture = gl.createTexture();
+      const atlasCanvas = buildPersianGlyphAtlas(glyphText, glyphFont);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, glyphTexture);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlasCanvas);
+    }
 
     const u = {
       res: gl.getUniformLocation(program, "u_res"),
@@ -327,13 +407,22 @@ export const ShaderSurface: React.FC<Props> = ({
       chroma: gl.getUniformLocation(program, "u_chroma"),
       vignette: gl.getUniformLocation(program, "u_vignette"),
       mouseActive: gl.getUniformLocation(program, "u_mouseActive"),
+      mouseMode: gl.getUniformLocation(program, "u_mouseMode"),
     };
 
     if (u.glyphTex !== null) {
       gl.uniform1i(u.glyphTex, 0);
     }
 
-    const dprCap = window.matchMedia("(max-width: 767px)").matches ? 1.5 : 2;
+    const perfTier = document.documentElement.dataset.perfTier;
+    const dprCap =
+      !interactive || perfTier === "lite"
+        ? 1
+        : window.matchMedia("(max-width: 767px)").matches
+          ? 1.25
+          : perfTier === "ultra"
+            ? 1.75
+            : 1.4;
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, dprCap);
       const w = Math.max(1, Math.floor(canvas.clientWidth * dpr));
@@ -351,7 +440,12 @@ export const ShaderSurface: React.FC<Props> = ({
 
     let visible = true;
     let contextLost = gl.isContextLost();
-    const isActive = () => visible && !contextLost && !stateRef.current.paused && !document.hidden;
+    const isActive = () =>
+      visible &&
+      !contextLost &&
+      !stateRef.current.paused &&
+      !document.hidden &&
+      !document.documentElement.dataset.introOpen;
     const started = performance.now();
     let lastNow = started;
 
@@ -380,8 +474,10 @@ export const ShaderSurface: React.FC<Props> = ({
           mouseSmoothRef.current[1] += (mouseRef.current[1] - mouseSmoothRef.current[1]) * posAlpha;
         }
 
-        gl.activeTexture(gl.TEXTURE0);
-        gl.bindTexture(gl.TEXTURE_2D, glyphTexture);
+        if (glyphTexture) {
+          gl.activeTexture(gl.TEXTURE0);
+          gl.bindTexture(gl.TEXTURE_2D, glyphTexture);
+        }
         gl.uniform2f(u.res, canvas.width, canvas.height);
         gl.uniform1f(u.time, (now - started) / 1000);
         gl.uniform1f(u.speed, s.speed);
@@ -394,6 +490,7 @@ export const ShaderSurface: React.FC<Props> = ({
         gl.uniform1f(u.chroma, s.chroma);
         gl.uniform1f(u.vignette, s.vignette);
         gl.uniform1f(u.mouseActive, mouseActiveRef.current);
+        gl.uniform1f(u.mouseMode, s.mouseMode);
         const [r, g, b] = accentRef.current;
         gl.uniform3f(u.accent, r, g, b);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -415,6 +512,7 @@ export const ShaderSurface: React.FC<Props> = ({
 
     const onVisibilityChange = () => loop.refresh();
     document.addEventListener("visibilitychange", onVisibilityChange);
+    window.addEventListener("rtmlab:intro-visibility", onVisibilityChange);
     const io =
       typeof IntersectionObserver !== "undefined"
         ? new IntersectionObserver(
@@ -463,6 +561,7 @@ export const ShaderSurface: React.FC<Props> = ({
       canvas.removeEventListener("webglcontextlost", onContextLost);
       canvas.removeEventListener("webglcontextrestored", onContextRestored);
       document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.removeEventListener("rtmlab:intro-visibility", onVisibilityChange);
       ro?.disconnect();
       io?.disconnect();
       canvas.removeEventListener("pointerenter", onEnter);
@@ -481,7 +580,7 @@ export const ShaderSurface: React.FC<Props> = ({
         if (fs) gl.deleteShader(fs);
       }
     };
-  }, [def.id, def.scene, interactive, glyphText, glyphFont, onError, restoreNonce]);
+  }, [def.id, def.scene, interactive, compileArmed, glyphText, glyphFont, onError, restoreNonce]);
 
   useEffect(() => {
     frameLoopRef.current?.refresh();

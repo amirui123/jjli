@@ -15,7 +15,6 @@ const ROUTES = [
   { id: "dashboard", path: "/dashboard", heading: /عرشه|داشبورد|تله‌متری|نمای/i },
   { id: "fonts", path: "/studio/fonts", heading: /فونت|تایپوگرافی/ },
   { id: "motion", path: "/studio/motion", heading: /حرکت|موشن/ },
-  { id: "components", path: "/studio/components", heading: /کامپوننت/ },
   { id: "sounds", path: "/studio/sounds", heading: /صدا/ },
   { id: "skills", path: "/studio/skills", heading: /مهارت|دانش/ },
   { id: "engines", path: "/studio/engines", heading: /شیدر/ },
@@ -148,13 +147,13 @@ test("landing stays standalone and gateway enters right-sidebar workspace", asyn
     await expect(trigger).toBeVisible();
     await trigger.click();
     const drawer = page.getByRole("dialog", { name: "منوی جامع موبایل و استودیوها" });
-    await expect(drawer.locator("button[data-route-id]")).toHaveCount(9);
+    await expect(drawer.locator("button[data-route-id]")).toHaveCount(8);
     await drawer.locator('button[aria-label="استودیو موشن"]').click();
   } else {
     const sidebar = page.locator('aside[aria-label="نوار کناری استودیوها"]');
     await expect(sidebar).toBeVisible();
     const nav = sidebar.locator('nav[aria-label="ناوبری بخش‌ها"]');
-    await expect(nav.locator("button[data-route-id]")).toHaveCount(9);
+    await expect(nav.locator("button[data-route-id]")).toHaveCount(8);
 
     // Circular collapse button at top-left of sidebar shrinks & restores width
     const toggle = sidebar.locator('button[aria-label="جمع‌کردن منوی کناری"]');
@@ -219,7 +218,7 @@ test("accent picker applies the theme to CSS custom properties", async ({ page }
         getComputedStyle(document.documentElement).getPropertyValue("--accent").trim()
       )
     )
-    .toBe("#2DD4BF");
+    .toBe("#52A69F");
 });
 
 test("font studio specimen changes when a different font is picked", async ({ page }, testInfo) => {
@@ -445,7 +444,7 @@ test.describe("word-by-word intro film", () => {
   test("ignites, resolves the Persian words, completes, and can replay", async ({
     page,
   }, testInfo) => {
-    test.setTimeout(120_000);
+    test.setTimeout(180_000);
     await page.clock.install();
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(film(page)).toBeVisible();
@@ -467,13 +466,13 @@ test.describe("word-by-word intro film", () => {
         return 0;
       }, word);
     const mobile = testInfo.project.name.includes("mobile");
-    const wordsStart = mobile ? 0.46 : 0.53;
-    const wordStagger = mobile ? 0.046 : 0.04;
+    const wordsStart = mobile ? 0.45 : 0.5;
+    const wordStagger = mobile ? 0.046 : 0.042;
     let elapsedMs = 0;
     // Sample each word just after its known stagger point, rather than polling dozens of
     // frames; this keeps fake-clock-driven animation deterministic under CI CPU contention.
     for (let index = 0; index < words.length; index += 1) {
-      const targetMs = Math.round((wordsStart + index * wordStagger) * 8_900 + 150);
+      const targetMs = Math.round((wordsStart + index * wordStagger) * 7_600 + 120);
       await page.clock.runFor(Math.max(0, targetMs - elapsedMs));
       elapsedMs = targetMs;
       let currentOpacity = await wordOpacity(words[index]);
@@ -493,7 +492,7 @@ test.describe("word-by-word intro film", () => {
 
     // Advance in separate turns so React can commit the progress=1 update and start
     // the portal-exit effect before the exit clock is advanced.
-    for (let frame = 0; frame < 12 && (await film(page).count()) > 0; frame += 1) {
+    for (let frame = 0; frame < 16 && (await film(page).count()) > 0; frame += 1) {
       await page.clock.runFor(500);
     }
     await expect(film(page)).toHaveCount(0, { timeout: 5_000 });
@@ -613,14 +612,14 @@ test("sound studio fits 1440x900 desktop viewport without vertical scroll", asyn
   expect(unexpected("sound-fit")).toEqual([]);
 });
 
-test("engines studio keeps 8 GLSL knobs, removes center glass clutter, opens GLSL modal and RTL tab", async ({
+test("engines studio keeps 8 GLSL knobs, removes center glass clutter and RTL audit tab, and opens GLSL modal", async ({
   page,
 }) => {
   currentPage = "engines-r1";
   watchConsole(page);
   await open(page, "/studio/engines");
   const main = page.locator("main");
-  await expect(main).not.toContainText(/SNELL IOR|ATELIER|SHADER LAB/);
+  await expect(main).not.toContainText(/SNELL IOR|ATELIER|SHADER LAB|ممیزی کد RTL|یافته‌های ممیزی/);
   await expect(page.locator('[data-rail="settings"] input[type="range"]')).toHaveCount(8);
 
   await page.getByRole("button", { name: /مشاهده سورس GLSL/ }).click();
@@ -630,8 +629,6 @@ test("engines studio keeps 8 GLSL knobs, removes center glass clutter, opens GLS
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
 
-  await page.getByRole("button", { name: /ممیزی کد RTL/ }).click();
-  await expect(main).toContainText(/یافته‌های ممیزی/);
   expect(unexpected("engines-r1")).toEqual([]);
 });
 
@@ -655,24 +652,6 @@ test("motion studio displays live monitors and compact preset popover without ob
   expect(await presets.count()).toBeGreaterThanOrEqual(8);
   await presets.nth(2).click();
   expect(unexpected("motion-r1")).toEqual([]);
-});
-
-test("components studio renders carousel and opens TSX source modal", async ({
-  page,
-}, testInfo) => {
-  currentPage = "components-r1";
-  watchConsole(page);
-  await open(page, "/studio/components");
-  if (testInfo.project.name.includes("mobile")) {
-    await page.locator('nav[aria-label="پنل‌های استودیو"] button').nth(2).click();
-  }
-  const rows = page.locator("[data-file-row]");
-  await expect(rows.first()).toBeVisible();
-  await rows.first().click();
-  const panel = page.locator('[data-testid="code-panel"]');
-  await expect(panel).toBeVisible({ timeout: 10_000 });
-  expect((await panel.textContent())?.length ?? 0).toBeGreaterThan(80);
-  expect(unexpected("components-r1")).toEqual([]);
 });
 
 test("skills studio opens markdown modal and builds Vazirmatn prompt", async ({ page }) => {

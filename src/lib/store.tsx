@@ -88,12 +88,12 @@ export interface AccentTheme {
 }
 
 export const ACCENTS: AccentTheme[] = [
-  { id: "saffron", labelFa: "زعفران", hex: "#E8B33A", soft: "#3a2c10", glow: "232,179,58" },
-  { id: "turquoise", labelFa: "فیروزه", hex: "#2DD4BF", soft: "#0c3330", glow: "45,212,191" },
-  { id: "lapis", labelFa: "لاجورد", hex: "#6366F1", soft: "#1b1c3d", glow: "99,102,241" },
-  { id: "emerald", labelFa: "زمرد", hex: "#34D399", soft: "#0e3327", glow: "52,211,153" },
-  { id: "rose", labelFa: "یاقوت", hex: "#FB7185", soft: "#3a1620", glow: "251,113,133" },
-  { id: "violet", labelFa: "بنفش", hex: "#A78BFA", soft: "#241b45", glow: "167,139,250" },
+  { id: "saffron", labelFa: "زعفران", hex: "#D4AF63", soft: "#2C2414", glow: "212,175,99" },
+  { id: "turquoise", labelFa: "فیروزه", hex: "#52A69F", soft: "#122927", glow: "82,166,159" },
+  { id: "lapis", labelFa: "لاجورد", hex: "#7F8FD1", soft: "#1B2036", glow: "127,143,209" },
+  { id: "emerald", labelFa: "یشم", hex: "#5FA882", soft: "#152B20", glow: "95,168,130" },
+  { id: "rose", labelFa: "عقیق", hex: "#C97A7E", soft: "#331A1D", glow: "201,122,126" },
+  { id: "violet", labelFa: "ارغوان", hex: "#A68BB8", soft: "#271E30", glow: "166,139,184" },
 ];
 
 export interface AppSettings {

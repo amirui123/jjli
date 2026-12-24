@@ -77,7 +77,6 @@ export const PAGES = [
   { id: "dashboard", path: "/dashboard" },
   { id: "fonts", path: "/studio/fonts" },
   { id: "motion", path: "/studio/motion" },
-  { id: "components", path: "/studio/components" },
   { id: "sounds", path: "/studio/sounds" },
   { id: "skills", path: "/studio/skills" },
   { id: "engines", path: "/studio/engines" },

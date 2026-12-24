@@ -530,10 +530,10 @@ const Footer: React.FC = () => {
             مهندسی رابط‌های فارسی:{" "}
             <span className="font-numeric">{faCount(TOOLKIT_STATS.fonts)}</span> فونت اصیل، فیزیک
             فنر مرتبهٔ دوم،{" "}
-            <span className="font-numeric">{faCount(TOOLKIT_STATS.components)}</span> کامپوننت،{" "}
-            <span className="font-numeric">{faCount(TOOLKIT_STATS.shaders)}</span> شیدر WebGL و{" "}
-            <span className="font-numeric">{faCount(TOOLKIT_STATS.sounds)}</span> صدای رویه‌ای Web
-            Audio — کاملاً محلی در مرورگر شما.
+            <span className="font-numeric">{faCount(TOOLKIT_STATS.designLabFiles)}</span> مهارت
+            مهندسی، <span className="font-numeric">{faCount(TOOLKIT_STATS.shaders)}</span> شیدر
+            WebGL و <span className="font-numeric">{faCount(TOOLKIT_STATS.sounds)}</span> صدای
+            رویه‌ای Web Audio — کاملاً محلی در مرورگر شما.
           </p>
         </div>
 
@@ -573,22 +573,13 @@ const PAGE_ENTER: Record<string, { from: Record<string, string | number>; durati
   dashboard: { from: { opacity: 0, y: 16, scale: 0.995 }, duration: 0.34 },
   fonts: { from: { opacity: 0, y: 12 }, duration: 0.36 },
   motion: { from: { opacity: 0, scale: 0.985, y: 14 }, duration: 0.36 },
-  components: { from: { opacity: 0, x: 18 }, duration: 0.34 },
   sounds: { from: { opacity: 0, scale: 0.99, y: 12 }, duration: 0.35 },
   skills: { from: { opacity: 0, y: -12 }, duration: 0.35 },
   engines: { from: { opacity: 0, y: 14 }, duration: 0.38 },
   ai: { from: { opacity: 0, scale: 0.992, y: 12 }, duration: 0.36 },
 };
 
-const STUDIO_ROUTES = new Set([
-  "fonts",
-  "motion",
-  "components",
-  "sounds",
-  "skills",
-  "engines",
-  "ai",
-]);
+const STUDIO_ROUTES = new Set(["fonts", "motion", "sounds", "skills", "engines", "ai"]);
 
 export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { route, path } = useRouter();
@@ -635,7 +626,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     <div
       dir="rtl"
       className={cn(
-        "relative bg-[#05060A] text-zinc-100",
+        "app-workspace-shell relative bg-[#05060A] text-zinc-100",
         isStudio && !isLanding ? "desk:h-[100dvh] desk:overflow-hidden" : "min-h-screen"
       )}
     >

@@ -211,12 +211,45 @@ class ProceduralSoundEngine {
   private ctx: AudioContext | null = null;
   private noiseCache = new Map<string, AudioBuffer>();
   private impulseCache = new Map<string, AudioBuffer>();
+  private liveReverbBuses = new Map<string, GainNode>();
+  private liveReverbCtx: AudioContext | null = null;
   private active = new Set<ActiveVoice>();
   public enabled = true;
 
+  /**
+   * Persistent shared stereo ConvolverNode hall reverb bus keyed by decay bucket:
+   * preserves authentic real-time convolution acoustics while compiling the FFT
+   * impulse response at most once per decay tier.
+   */
+  private getLiveReverbBus(ctx: AudioContext, decay: number): AudioNode | null {
+    if (this.liveReverbCtx !== ctx) {
+      this.liveReverbBuses.clear();
+      this.liveReverbCtx = ctx;
+    }
+    if (typeof ctx.createConvolver !== "function") return null;
+    const bucket = (Math.round(clamp(decay, 0.4, 4.0) * 2.5) / 2.5).toFixed(1);
+    const cached = this.liveReverbBuses.get(bucket);
+    if (cached) return cached;
+    try {
+      const input = ctx.createGain();
+      const convolver = ctx.createConvolver();
+      convolver.buffer = this.impulseFor(ctx, Number(bucket));
+      input.connect(convolver);
+      convolver.connect(ctx.destination);
+      this.liveReverbBuses.set(bucket, input);
+      return input;
+    } catch {
+      return null;
+    }
+  }
+
   private getContext(): AudioContext | null {
     if (typeof window === "undefined") return null;
-    if (this.ctx && this.ctx.state === "closed") this.ctx = null;
+    if (this.ctx && this.ctx.state === "closed") {
+      this.ctx = null;
+      this.liveReverbBuses.clear();
+      this.liveReverbCtx = null;
+    }
     if (!this.ctx) {
       const AudioCtx =
         window.AudioContext ||
@@ -432,8 +465,6 @@ class ProceduralSoundEngine {
 
     let bus: AudioNode = master;
     if (design.reverb && design.reverb.mix > 0) {
-      const convolver = ctx.createConvolver();
-      convolver.buffer = this.impulseFor(ctx, design.reverb.decay);
       const wet = ctx.createGain();
       wet.gain.setValueAtTime(clamp(design.reverb.mix, 0, 1), startAt);
       const dry = ctx.createGain();
@@ -441,9 +472,24 @@ class ProceduralSoundEngine {
       const split = ctx.createGain();
       split.connect(dry);
       dry.connect(master);
-      split.connect(convolver);
-      convolver.connect(wet);
-      wet.connect(master);
+      const liveReverb =
+        register && typeof AudioContext !== "undefined" && ctx instanceof AudioContext
+          ? this.getLiveReverbBus(ctx, design.reverb.decay)
+          : null;
+      if (liveReverb) {
+        wet.gain.setValueAtTime(
+          clamp(design.reverb.mix * (design.gain ?? 0.9) * gainScale, 0, 1.8),
+          startAt
+        );
+        split.connect(wet);
+        wet.connect(liveReverb);
+      } else {
+        const convolver = ctx.createConvolver();
+        convolver.buffer = this.impulseFor(ctx, design.reverb.decay);
+        split.connect(convolver);
+        convolver.connect(wet);
+        wet.connect(master);
+      }
       bus = split;
     }
 
@@ -806,6 +852,14 @@ class ProceduralSoundEngine {
       } catch {
         return false;
       }
+    }
+    if (ctx.state === "running" && typeof window !== "undefined") {
+      window.setTimeout(() => {
+        if (this.ctx === ctx && ctx.state === "running") {
+          this.noise(ctx, "pink");
+          this.getLiveReverbBus(ctx, 1.6);
+        }
+      }, 24);
     }
     return ctx.state === "running";
   }

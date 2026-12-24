@@ -853,7 +853,125 @@ function verifyPublicUrls(pillars) {
   return { checked, broken };
 }
 
+const SEARCH_INDEX_STOP = new Set([
+  "the",
+  "and",
+  "for",
+  "with",
+  "that",
+  "this",
+  "from",
+  "are",
+  "was",
+  "use",
+  "using",
+  "into",
+  "your",
+  "when",
+  "how",
+  "what",
+  "you",
+  "can",
+  "not",
+  "all",
+  "any",
+  "has",
+  "have",
+  "will",
+  "const",
+  "return",
+  "export",
+  "import",
+  "function",
+  "true",
+  "false",
+  "null",
+  "undefined",
+  "class",
+  "interface",
+  "type",
+  "string",
+  "number",
+  "boolean",
+]);
+
+function extractSemanticEntry(fullPath, relPath, title) {
+  const fallbackSub = humanizeSlug(path.dirname(relPath) === "." ? relPath : path.dirname(relPath));
+  let raw = "";
+  try {
+    const fd = fs.openSync(fullPath, "r");
+    const buf = Buffer.alloc(14000);
+    const bytesRead = fs.readSync(fd, buf, 0, 14000, 0);
+    fs.closeSync(fd);
+    raw = buf.toString("utf8", 0, bytesRead);
+  } catch {
+    return { kw: cleanTitleText(`${title} ${relPath}`, 200), desc: fallbackSub };
+  }
+
+  const { fm, body } = parseFrontmatter(raw);
+  const headings = [];
+  let desc = "";
+
+  for (const line of body.split(/\r?\n/).slice(0, 80)) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    if (/^#{1,3}\s+/.test(trimmed)) {
+      headings.push(trimmed.replace(/^#+\s*/, ""));
+    } else if (
+      !desc &&
+      trimmed.length > 18 &&
+      !/^[-*`>|]|^(import|export|const|let|var|\/\/|\/\*)/.test(trimmed)
+    ) {
+      desc = cleanTitleText(trimmed, 88);
+    }
+  }
+
+  if (!desc && fm.description) {
+    desc = cleanTitleText(fm.description, 88);
+  }
+
+  const combined = `${title} ${fm.title || ""} ${fm.description || ""} ${fm.tags || ""} ${headings.join(" ")} ${body.slice(0, 4500)}`;
+  const freq = new Map();
+  for (const tok of combined.toLowerCase().split(/[^\p{L}\p{N}_-]+/u)) {
+    if (tok.length < 3 || tok.length > 28 || SEARCH_INDEX_STOP.has(tok) || /^\d+$/.test(tok))
+      continue;
+    freq.set(tok, (freq.get(tok) || 0) + 1);
+  }
+  const topTokens = Array.from(freq.entries())
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 28)
+    .map(([t]) => t);
+
+  return {
+    kw: topTokens.join(" "),
+    ...(desc ? { desc } : {}),
+  };
+}
+
+function writeSemanticSearchIndex(pillars) {
+  const index = {};
+  for (const p of pillars) {
+    for (const sc of p.subcategories) {
+      for (const [relPath, , providedTitle] of sc.files) {
+        const segs = [
+          p.id,
+          ...(sc.id === "root" ? [] : [sc.id]),
+          ...relPath.split("/").filter(Boolean),
+        ];
+        const url = `/design-lab/${segs.map(encodeURIComponent).join("/")}`;
+        const diskPath = path.join(DESIGN_LAB_DIR, ...segs);
+        index[url] = extractSemanticEntry(diskPath, relPath, providedTitle || relPath);
+      }
+    }
+  }
+  const outFile = path.join(ROOT, "public", "vault", "semantic-index.json");
+  fs.mkdirSync(path.dirname(outFile), { recursive: true });
+  fs.writeFileSync(outFile, JSON.stringify(index), "utf8");
+  return { count: Object.keys(index).length, outFile };
+}
+
 const { pillars, grandTotalFiles, outPath, outTs } = buildDesignLabManifest();
+const semantic = writeSemanticSearchIndex(pillars);
 const { skillsCount, brandsCount, skillsOutPath, skillsTs } =
   syncNewSkillsToVaultAndRebuildManifest();
 const { checked, broken } = verifyPublicUrls(pillars);
@@ -861,6 +979,7 @@ const { checked, broken } = verifyPublicUrls(pillars);
 const dlBrotli = zlib.brotliCompressSync(Buffer.from(outTs, "utf8")).length;
 const skBrotli = zlib.brotliCompressSync(Buffer.from(skillsTs, "utf8")).length;
 
+console.log(`[semantic-index] ${semantic.count} files -> ${path.relative(ROOT, semantic.outFile)}`);
 console.log(
   `[index-design-lab] ${grandTotalFiles} files indexed across ${pillars.length} pillars -> ${path.relative(ROOT, outPath)}`
 );

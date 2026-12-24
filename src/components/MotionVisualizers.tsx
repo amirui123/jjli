@@ -9,7 +9,6 @@ import {
   type SpringParams,
 } from "../lib/spring";
 import { faNum } from "../lib/format";
-import { cn } from "../ui/kit";
 
 export interface SpringImpulseMonitorProps {
   mode: "spring" | "tween";
@@ -141,57 +140,34 @@ export const SpringImpulseMonitor: React.FC<SpringImpulseMonitorProps> = ({
   const beadX = geometry.toX(beadTime);
   const beadY = geometry.toY(beadValue);
 
-  const regimeBadgeClass =
-    mode === "tween"
-      ? "border-amber-400/35 bg-amber-400/12 text-amber-200"
-      : activeAnalysis.regime === "underdamped"
-        ? "border-rose-400/35 bg-rose-400/12 text-rose-200"
-        : activeAnalysis.regime === "critical"
-          ? "border-cyan-400/35 bg-cyan-400/12 text-cyan-200"
-          : "border-violet-400/35 bg-violet-400/12 text-violet-200";
-
   return (
     <section
       aria-label="مانیتور اسیلوسکوپ پاسخ فنر"
       className="flex flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-[#090B12]/92 shadow-[0_18px_44px_-24px_rgba(0,0,0,0.9)] backdrop-blur-md"
     >
-      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] bg-white/[0.015] px-3.5 py-2.5">
-        <div className="flex min-w-0 items-center gap-2">
-          <span
-            aria-hidden="true"
-            className="h-2 w-2 shrink-0 rounded-full bg-cyan-400 shadow-[0_0_10px_rgba(34,211,238,0.9)]"
-          />
-          <h3 className="truncate text-[12px] font-bold text-zinc-100">
-            {mode === "tween" ? "اسیلوسکوپ منحنی بیزی" : "اسیلوسکوپ پاسخ فنر"}
-          </h3>
-        </div>
-        <span
-          className={cn(
-            "rounded-full border px-2 py-0.5 text-[10px] font-semibold",
-            regimeBadgeClass
-          )}
-        >
-          {activeAnalysis.regimeLabelFa}
-        </span>
+      <header className="flex items-center justify-between gap-2 border-b border-white/[0.06] bg-white/[0.015] px-3.5 py-2">
+        <h3 className="truncate text-[12px] font-bold text-zinc-100">
+          {mode === "tween" ? "اسیلوسکوپ منحنی بیزی" : "اسیلوسکوپ پاسخ فنر"}
+        </h3>
       </header>
 
-      {/* Live Numeric Telemetry Badges */}
-      <div className="grid grid-cols-3 gap-1.5 border-b border-white/[0.05] px-3 py-2">
-        <div className="rounded-lg border border-white/[0.06] bg-black/35 px-2 py-1 text-center">
-          <span className="block text-[9.5px] text-zinc-500">نسبت میرایی (ζ)</span>
-          <span className="font-numeric text-[11.5px] font-bold text-cyan-300" dir="ltr">
+      {/* Compact Inline Telemetry Pill Badges */}
+      <div className="flex flex-wrap items-center gap-1.5 border-b border-white/[0.05] px-2.5 py-2">
+        <div className="inline-flex flex-1 items-center justify-between gap-1.5 whitespace-nowrap rounded-lg border border-cyan-400/20 bg-cyan-400/[0.06] px-2 py-1">
+          <span className="text-[9.5px] font-medium text-cyan-200/80">نسبت میرایی</span>
+          <span className="font-numeric text-[11px] font-bold text-cyan-300" dir="ltr">
             {mode === "tween" ? "—" : faNum(activeAnalysis.dampingRatio.toFixed(2))}
           </span>
         </div>
-        <div className="rounded-lg border border-white/[0.06] bg-black/35 px-2 py-1 text-center">
-          <span className="block text-[9.5px] text-zinc-500">پرش اضافه</span>
-          <span className="font-numeric text-[11.5px] font-bold text-amber-300" dir="ltr">
+        <div className="inline-flex flex-1 items-center justify-between gap-1.5 whitespace-nowrap rounded-lg border border-amber-400/20 bg-amber-400/[0.06] px-2 py-1">
+          <span className="text-[9.5px] font-medium text-amber-200/80">پرش اضافه</span>
+          <span className="font-numeric text-[11px] font-bold text-amber-300" dir="ltr">
             {faNum(activeAnalysis.overshoot.toFixed(1))}%
           </span>
         </div>
-        <div className="rounded-lg border border-white/[0.06] bg-black/35 px-2 py-1 text-center">
-          <span className="block text-[9.5px] text-zinc-500">زمان تثبیت</span>
-          <span className="font-numeric text-[11.5px] font-bold text-emerald-300" dir="ltr">
+        <div className="inline-flex flex-1 items-center justify-between gap-1.5 whitespace-nowrap rounded-lg border border-emerald-400/20 bg-emerald-400/[0.06] px-2 py-1">
+          <span className="text-[9.5px] font-medium text-emerald-200/80">زمان تثبیت</span>
+          <span className="font-numeric text-[11px] font-bold text-emerald-300" dir="ltr">
             {faNum(activeAnalysis.settleTimeMs)} ms
           </span>
         </div>
@@ -201,23 +177,22 @@ export const SpringImpulseMonitor: React.FC<SpringImpulseMonitorProps> = ({
       <div className="relative bg-[#06080D] px-2 py-2" dir="ltr">
         <svg
           viewBox={`0 0 ${OSC_W} ${OSC_H}`}
+          shapeRendering="geometricPrecision"
           className="h-[112px] w-full overflow-visible"
           role="img"
           aria-label={`نمودار نوسان فنر با زمان تثبیت ${activeAnalysis.settleTimeMs} میلی‌ثانیه`}
         >
           <defs>
             <linearGradient id={`osc-fill-${uid}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#22D3EE" stopOpacity="0.34" />
-              <stop offset="75%" stopColor="#22D3EE" stopOpacity="0.06" />
-              <stop offset="100%" stopColor="#22D3EE" stopOpacity="0" />
+              <stop offset="0%" stopColor="#52A69F" stopOpacity="0.28" />
+              <stop offset="70%" stopColor="#9D8BBF" stopOpacity="0.06" />
+              <stop offset="100%" stopColor="#52A69F" stopOpacity="0" />
             </linearGradient>
-            <filter id={`osc-glow-${uid}`} x="-20%" y="-20%" width="140%" height="140%">
-              <feGaussianBlur stdDeviation="2.4" result="blur" />
-              <feMerge>
-                <feMergeNode in="blur" />
-                <feMergeNode in="SourceGraphic" />
-              </feMerge>
-            </filter>
+            <linearGradient id={`osc-stroke-${uid}`} x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#FFFBEB" />
+              <stop offset="45%" stopColor="#52A69F" />
+              <stop offset="100%" stopColor="#9D8BBF" />
+            </linearGradient>
           </defs>
 
           {/* Vertical 0s..3s time grid */}
@@ -263,7 +238,7 @@ export const SpringImpulseMonitor: React.FC<SpringImpulseMonitorProps> = ({
             y1={geometry.targetY}
             x2={OSC_W - PAD_X}
             y2={geometry.targetY}
-            stroke="rgba(52,211,153,0.45)"
+            stroke="rgba(95,168,130,0.45)"
             strokeDasharray="4 3"
             strokeWidth="1"
           />
@@ -284,7 +259,7 @@ export const SpringImpulseMonitor: React.FC<SpringImpulseMonitorProps> = ({
             y1={PAD_TOP}
             x2={geometry.settleX}
             y2={geometry.zeroY}
-            stroke="rgba(245,197,66,0.42)"
+            stroke="rgba(212,175,99,0.42)"
             strokeDasharray="2.5 2.5"
             strokeWidth="1"
           />
@@ -292,21 +267,30 @@ export const SpringImpulseMonitor: React.FC<SpringImpulseMonitorProps> = ({
           {/* Glowing gradient fill */}
           {geometry.areaPath && <path d={geometry.areaPath} fill={`url(#osc-fill-${uid})`} />}
 
-          {/* Waveform path */}
+          {/* Ambient soft halo stroke + crisp primary curve */}
           <path
             d={geometry.linePath}
             fill="none"
-            stroke="#22D3EE"
-            strokeWidth="2"
+            stroke="#52A69F"
+            strokeOpacity="0.2"
+            strokeWidth="5.5"
             strokeLinecap="round"
             strokeLinejoin="round"
-            filter={`url(#osc-glow-${uid})`}
+          />
+          <path
+            d={geometry.linePath}
+            fill="none"
+            stroke={`url(#osc-stroke-${uid})`}
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
           />
 
           {/* Live animated glowing bead */}
           <g transform={`translate(${beadX.toFixed(2)}, ${beadY.toFixed(2)})`}>
-            <circle r="7.5" fill="rgba(34,211,238,0.22)" />
-            <circle r="4.2" fill="#22D3EE" stroke="#FFFFFF" strokeWidth="1.4" />
+            <circle r="10" fill="rgba(82,166,159,0.14)" />
+            <circle r="6.5" fill="rgba(82,166,159,0.28)" />
+            <circle r="3.8" fill="#FFFBEB" stroke="#52A69F" strokeWidth="1.6" />
           </g>
         </svg>
       </div>
@@ -358,19 +342,10 @@ export const TrajectoryWireframeMonitor: React.FC<TrajectoryWireframeMonitorProp
       aria-label="مانیتور سه‌بعدی مسیر پرتاب و نمای سیمی"
       className="flex flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-[#090B12]/92 shadow-[0_18px_44px_-24px_rgba(0,0,0,0.9)] backdrop-blur-md"
     >
-      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] bg-white/[0.015] px-3.5 py-2.5">
-        <div className="flex min-w-0 items-center gap-2">
-          <span
-            aria-hidden="true"
-            className="h-2 w-2 shrink-0 rounded-full bg-amber-400 shadow-[0_0_10px_rgba(245,197,66,0.9)]"
-          />
-          <h3 className="truncate text-[12px] font-bold text-zinc-100">
-            شبیه‌ساز هندسی کمان و سیمی 3D
-          </h3>
-        </div>
-        <span className="font-numeric rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[10px] text-zinc-300">
-          مبدأ RTL ← مرکز
-        </span>
+      <header className="flex items-center justify-between gap-2 border-b border-white/[0.06] bg-white/[0.015] px-3.5 py-2">
+        <h3 className="truncate text-[12px] font-bold text-zinc-100">
+          شبیه‌ساز هندسی کمان و سیمی 3D
+        </h3>
       </header>
 
       {/* Coordinate Plane + Trajectory Arc + Live 3D CSS Wireframe Card */}
@@ -406,7 +381,7 @@ export const TrajectoryWireframeMonitor: React.FC<TrajectoryWireframeMonitorProp
               markerHeight="5.5"
               orient="auto"
             >
-              <path d="M 1 1 L 9 5 L 1 9 z" fill="#22D3EE" />
+              <path d="M 1 1 L 9 5 L 1 9 z" fill="#52A69F" />
             </marker>
           </defs>
 
@@ -429,17 +404,7 @@ export const TrajectoryWireframeMonitor: React.FC<TrajectoryWireframeMonitorProp
           />
 
           {/* Origin marker */}
-          <circle cx={CX} cy={CY} r="3" fill="rgba(255,255,255,0.35)" />
-          <text
-            x={CX - 8}
-            y={CY + 14}
-            textAnchor="end"
-            fill="rgba(161,161,170,0.75)"
-            fontSize="8.5"
-            className="font-numeric"
-          >
-            ({faNum(0)},{faNum(0)})
-          </text>
+          <circle cx={CX} cy={CY} r="3" fill="rgba(255,255,255,0.4)" />
 
           {/* Dashed trajectory arc from RTL entry point to origin */}
           {(distance > 2 || Math.abs(liftY) > 2) && (
@@ -447,29 +412,19 @@ export const TrajectoryWireframeMonitor: React.FC<TrajectoryWireframeMonitorProp
               <path
                 d={`M ${startX.toFixed(1)},${startY.toFixed(1)} Q ${ctrlX.toFixed(1)},${ctrlY.toFixed(1)} ${CX.toFixed(1)},${CY.toFixed(1)}`}
                 fill="none"
-                stroke="#22D3EE"
-                strokeWidth="1.7"
+                stroke="#52A69F"
+                strokeWidth="1.8"
                 strokeDasharray="4 3"
                 markerEnd={`url(#traj-arrow-${uid})`}
               />
               <circle
                 cx={startX}
                 cy={startY}
-                r="4.2"
-                fill="#F5C542"
+                r="4.5"
+                fill="#D4AF63"
                 stroke="#06080D"
                 strokeWidth="1.5"
               />
-              <text
-                x={Math.min(WIRE_W - 8, startX + 6)}
-                y={Math.max(14, startY - 6)}
-                textAnchor={startX > WIRE_W - 44 ? "end" : "start"}
-                fill="#F5C542"
-                fontSize="8.5"
-                className="font-numeric"
-              >
-                +{faNum(distance)},{faNum(liftY)}
-              </text>
             </>
           )}
         </svg>
@@ -477,19 +432,18 @@ export const TrajectoryWireframeMonitor: React.FC<TrajectoryWireframeMonitorProp
         {/* Live 3D CSS Wireframe Card reacting instantaneously to bottom-right knobs */}
         <div
           aria-hidden="true"
-          className="relative z-10 flex h-[68px] w-[108px] items-center justify-center rounded-xl border border-cyan-400/75 bg-cyan-400/[0.08] transition-transform duration-75"
+          className="relative z-10 flex h-[68px] w-[108px] items-center justify-center rounded-xl border border-cyan-400/75 bg-cyan-400/[0.08] transition-transform duration-100 ease-out"
           style={{
             transform: `perspective(500px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale(${safeScale})`,
             boxShadow:
               haloSpread > 0
-                ? `0 0 ${haloSpread}px ${Math.max(2, Math.round(haloSpread * 0.45))}px rgba(34, 211, 238, 0.38), inset 0 0 ${Math.round(haloSpread * 0.5)}px rgba(245, 197, 66, 0.22)`
-                : "0 0 18px -6px rgba(34, 211, 238, 0.3)",
+                ? `0 0 ${haloSpread}px ${Math.max(2, Math.round(haloSpread * 0.45))}px rgba(82,166,159, 0.38), inset 0 0 ${Math.round(haloSpread * 0.5)}px rgba(212,175,99, 0.22)`
+                : "0 0 18px -6px rgba(82,166,159, 0.3)",
           }}
         >
-          {/* Wireframe diagonals + inner node */}
           <svg viewBox="0 0 108 68" className="absolute inset-0 h-full w-full opacity-65">
-            <line x1="0" y1="0" x2="108" y2="68" stroke="rgba(34,211,238,0.45)" strokeWidth="0.9" />
-            <line x1="108" y1="0" x2="0" y2="68" stroke="rgba(34,211,238,0.45)" strokeWidth="0.9" />
+            <line x1="0" y1="0" x2="108" y2="68" stroke="rgba(82,166,159,0.45)" strokeWidth="0.9" />
+            <line x1="108" y1="0" x2="0" y2="68" stroke="rgba(82,166,159,0.45)" strokeWidth="0.9" />
             <rect
               x="16"
               y="12"
@@ -497,41 +451,39 @@ export const TrajectoryWireframeMonitor: React.FC<TrajectoryWireframeMonitorProp
               height="44"
               rx="6"
               fill="none"
-              stroke="rgba(245,197,66,0.5)"
+              stroke="rgba(212,175,99,0.55)"
               strokeDasharray="3 2"
               strokeWidth="0.9"
             />
+            <circle cx="54" cy="34" r="3.5" fill="#D4AF63" />
           </svg>
-          <span className="font-numeric relative rounded bg-[#06080D]/80 px-1.5 py-0.5 text-[9.5px] font-bold text-cyan-200">
-            ×{faNum(safeScale.toFixed(2))}
-          </span>
         </div>
       </div>
 
-      {/* Live Geometry Telemetry Footer */}
-      <div className="grid grid-cols-4 gap-1 border-t border-white/[0.05] px-2.5 py-1.5 text-center">
-        <div className="rounded-md bg-white/[0.02] px-1 py-0.5">
-          <span className="block text-[8.5px] text-zinc-500">چرخش X/Y</span>
-          <span className="font-numeric text-[10px] font-semibold text-rose-300" dir="ltr">
-            {faNum(rotateX)}° / {faNum(rotateY)}°
+      {/* Compact Inline Telemetry Pill Badges */}
+      <div className="flex flex-wrap items-center gap-1.5 border-t border-white/[0.05] px-2.5 py-2">
+        <div className="inline-flex flex-1 items-center justify-between gap-1 whitespace-nowrap rounded-lg border border-rose-400/20 bg-rose-400/[0.06] px-2 py-1">
+          <span className="text-[9px] font-medium text-rose-200/80">X/Y</span>
+          <span className="font-numeric text-[10px] font-bold text-rose-300" dir="ltr">
+            {faNum(Math.round(rotateX))}°/{faNum(Math.round(rotateY))}°
           </span>
         </div>
-        <div className="rounded-md bg-white/[0.02] px-1 py-0.5">
-          <span className="block text-[8.5px] text-zinc-500">مقیاس</span>
-          <span className="font-numeric text-[10px] font-semibold text-violet-300" dir="ltr">
+        <div className="inline-flex flex-1 items-center justify-between gap-1 whitespace-nowrap rounded-lg border border-violet-400/20 bg-violet-400/[0.06] px-2 py-1">
+          <span className="text-[9px] font-medium text-violet-200/80">مقیاس</span>
+          <span className="font-numeric text-[10px] font-bold text-violet-300" dir="ltr">
             ×{faNum(safeScale.toFixed(2))}
           </span>
         </div>
-        <div className="rounded-md bg-white/[0.02] px-1 py-0.5">
-          <span className="block text-[8.5px] text-zinc-500">هاله Blur</span>
-          <span className="font-numeric text-[10px] font-semibold text-amber-300" dir="ltr">
-            {faNum(blurPx)} px
+        <div className="inline-flex flex-1 items-center justify-between gap-1 whitespace-nowrap rounded-lg border border-amber-400/20 bg-amber-400/[0.06] px-2 py-1">
+          <span className="text-[9px] font-medium text-amber-200/80">Blur</span>
+          <span className="font-numeric text-[10px] font-bold text-amber-300" dir="ltr">
+            {faNum(Math.round(blurPx))}px
           </span>
         </div>
-        <div className="rounded-md bg-white/[0.02] px-1 py-0.5">
-          <span className="block text-[8.5px] text-zinc-500">تأخیر</span>
-          <span className="font-numeric text-[10px] font-semibold text-cyan-300" dir="ltr">
-            {faNum(delayS.toFixed(2))} s
+        <div className="inline-flex flex-1 items-center justify-between gap-1 whitespace-nowrap rounded-lg border border-cyan-400/20 bg-cyan-400/[0.06] px-2 py-1">
+          <span className="text-[9px] font-medium text-cyan-200/80">تأخیر</span>
+          <span className="font-numeric text-[10px] font-bold text-cyan-300" dir="ltr">
+            {faNum(delayS.toFixed(2))}s
           </span>
         </div>
       </div>

@@ -169,7 +169,6 @@ const ROUTES = [
   ["/dashboard", "داشبورد"],
   ["/studio/fonts", "فونت"],
   ["/studio/motion", "موشن"],
-  ["/studio/components", "کامپوننت"],
   ["/studio/sounds", "صدا"],
   ["/studio/skills", "اسکیل"],
   ["/studio/engines", "موتور"],
@@ -214,7 +213,7 @@ else {
 }
 
 // studio layout: every studio must expose the three rails
-for (const studio of ["fonts", "motion", "components", "sounds", "skills", "engines", "ai"]) {
+for (const studio of ["fonts", "motion", "sounds", "skills", "engines", "ai"]) {
   mod.setHash(`#/studio/${studio}`);
   const ready = await waitForMainContent(`/studio/${studio}`, 200);
   const main = document.querySelector("main");
@@ -223,32 +222,6 @@ for (const studio of ["fonts", "motion", "components", "sounds", "skills", "engi
   if (rails !== 3) errors.push(`RAILS ${studio}: expected 3 rails, found ${rails}`);
   if (main && main.textContent.trim().length < 200)
     errors.push(`RAILS ${studio}: stage content is empty`);
-}
-
-// interaction 2: component file opens real source
-mod.setHash("#/studio/components");
-await wait(600);
-const fileBtn = document.querySelectorAll("[data-file-row]")[2];
-if (!fileBtn) errors.push("COMPONENTS: no [data-file-row] rows found");
-else {
-  fileBtn.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
-  await wait(900);
-  const code = document.querySelector("[data-testid=code-panel]")?.textContent ?? "";
-  if (code.length < 200) {
-    errors.push(`COMPONENTS: code panel too small (${code.length})`);
-    console.log("DEBUG rows:", document.querySelectorAll("[data-file-row]").length);
-    console.log(
-      "DEBUG stage:",
-      (document.querySelector("main")?.textContent ?? "").slice(600, 2200)
-    );
-    const r = await fetch("/regcode/chunks/animate-ui/0.json");
-    console.log(
-      "DEBUG fetch ok:",
-      r.ok,
-      "rows:",
-      document.querySelectorAll("[data-file-row]").length
-    );
-  }
 }
 
 // interaction 3: a featured font on the landing page must pre-select the studio
@@ -285,7 +258,7 @@ else {
     turquoise.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
     await wait(250);
     const applied = document.documentElement.style.getPropertyValue("--accent").toLowerCase();
-    if (applied !== "#2dd4bf") errors.push(`THEME: --accent not applied (${applied || "empty"})`);
+    if (applied !== "#52a69f") errors.push(`THEME: --accent not applied (${applied || "empty"})`);
     const saffron = [...document.querySelectorAll("button")].find((b) =>
       (b.textContent || "").includes("زعفران")
     );
@@ -370,7 +343,7 @@ const dock = document.querySelector('nav[aria-label="ناوبری بخش‌ها"
 if (!dock) errors.push("SIDEBAR: workspace right sidebar navigation missing");
 else {
   const items = [...dock.querySelectorAll("button[data-route-id]")];
-  if (items.length !== 9) errors.push(`SIDEBAR: expected 9 sections, found ${items.length}`);
+  if (items.length !== 8) errors.push(`SIDEBAR: expected 8 sections, found ${items.length}`);
   const anonymous = items.filter((b) => !(b.getAttribute("aria-label") || "").trim());
   if (anonymous.length) errors.push(`SIDEBAR: ${anonymous.length} section(s) without aria-label`);
   const collapseBtn = [...document.querySelectorAll("aside button")].find((b) =>
@@ -379,7 +352,7 @@ else {
   if (!collapseBtn) errors.push("SIDEBAR: circular collapse/expand button missing");
 }
 
-// Mobile/tablet drawer inside workspace exposes all 9 destinations
+// Mobile/tablet drawer inside workspace exposes all 8 destinations
 VIEWPORT_WIDTH = 390;
 mod.setHash("#/dashboard");
 await wait(300);
@@ -394,8 +367,8 @@ else {
     '[role="dialog"][aria-label="منوی جامع موبایل و استودیوها"]'
   );
   const destinations = dialog?.querySelectorAll("[data-route-id]").length ?? 0;
-  if (destinations !== 9)
-    errors.push(`NAV: expected all 9 routes in the mobile drawer, found ${destinations}`);
+  if (destinations !== 8)
+    errors.push(`NAV: expected all 8 routes in the mobile drawer, found ${destinations}`);
 }
 
 // ------------------------------------------------------------ R1/R2 studio checks

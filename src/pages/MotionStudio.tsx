@@ -9,7 +9,6 @@ import {
   type MotionPreset,
   type SpringParams,
 } from "../lib/spring";
-import { faNum } from "../lib/format";
 import { saveKit, saveText } from "../lib/download";
 import { CodeBlock, CopyButton, Panel, Segmented, cn } from "../ui/kit";
 import { RotaryKnob } from "../ui/RotaryKnob";
@@ -71,12 +70,12 @@ const MotionStudioLogo: React.FC<{ active?: boolean }> = ({ active = false }) =>
   return (
     <span
       aria-hidden="true"
-      className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-cyan-400/35 bg-gradient-to-b from-cyan-400/15 via-cyan-500/5 to-transparent shadow-[0_0_24px_-8px_rgba(34,211,238,0.85)]"
+      className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-cyan-400/35 bg-gradient-to-b from-cyan-400/15 via-cyan-500/5 to-transparent shadow-[0_0_24px_-8px_rgba(82,166,159,0.85)]"
     >
       <svg viewBox="0 0 36 36" fill="none" className="h-6 w-6 overflow-visible">
         <motion.path
           d="M5 24C9.5 10 13 10 16.5 22C19.5 31 22 14 26 16C28.5 17 30 14 31.5 11"
-          stroke="#22D3EE"
+          stroke="#52A69F"
           strokeWidth="2"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -87,7 +86,7 @@ const MotionStudioLogo: React.FC<{ active?: boolean }> = ({ active = false }) =>
           cx="31"
           cy="11.5"
           r="2.6"
-          fill="#F5C542"
+          fill="#D4AF63"
           animate={
             reduced
               ? undefined
@@ -102,27 +101,42 @@ const MotionStudioLogo: React.FC<{ active?: boolean }> = ({ active = false }) =>
   );
 };
 
-/** Bespoke animated SVG icon for bottom-right Curve & Bezier corner trigger. */
-const CurveTriggerSvg: React.FC<{ open: boolean }> = ({ open }) => (
-  <svg viewBox="0 0 22 22" fill="none" className="h-4.5 w-4.5 overflow-visible" aria-hidden="true">
-    <motion.path
-      d="M3.5 17C7 17 7.5 5 11 5C14.5 5 15 14 18.5 6"
-      stroke="currentColor"
-      strokeWidth="1.75"
-      strokeLinecap="round"
-      animate={open ? { pathLength: [0.5, 1] } : { pathLength: 1 }}
-      transition={{ duration: 0.4 }}
-    />
-    <motion.circle
-      cx="11"
-      cy="5"
-      r="1.7"
-      fill="#22D3EE"
-      animate={open ? { scale: 1.3 } : { scale: 1 }}
-    />
-    <circle cx="18.5" cy="6" r="1.4" fill="#F5C542" />
-  </svg>
-);
+/** Bespoke miniature physics curve emblem for each motion preset. */
+const PresetCurveGlyph: React.FC<{ id: string; active: boolean }> = ({ id, active }) => {
+  const stroke = active ? "#52A69F" : "rgba(212,212,216,0.75)";
+  const paths: Record<string, string> = {
+    silk: "M2 15 C 6 15, 7 4, 18 4",
+    snappy: "M2 15 C 3 5, 5 4, 18 4",
+    bouncy: "M2 15 C 5 1, 9 1, 11 8 C 13 2, 15 5, 18 4",
+    heavy: "M2 15 C 9 15, 12 6, 18 4",
+    whip: "M2 15 C 10 15, 11 2, 14 6 C 15.5 7, 17 4, 18 4",
+    liquid: "M2 15 C 5 11, 7 3, 10 8 C 13 12, 15 3, 18 4",
+    editorial: "M2 15 C 4 8, 9 4, 18 4",
+    brutal: "M2 15 L 8 15 L 8 4 L 18 4",
+  };
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        "flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border",
+        active
+          ? "border-cyan-400/45 bg-cyan-400/15"
+          : "border-white/[0.08] bg-black/40 group-hover:border-white/20"
+      )}
+    >
+      <svg viewBox="0 0 20 18" fill="none" className="h-3.5 w-4">
+        <path
+          d={paths[id] ?? paths.silk}
+          stroke={stroke}
+          strokeWidth="1.9"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <circle cx="18" cy="4" r="1.6" fill={active ? "#D4AF63" : stroke} />
+      </svg>
+    </span>
+  );
+};
 
 /** Bespoke animated SVG toggle icon for Preset Popover pill. */
 const PresetDrawerSvg: React.FC<{ open: boolean }> = ({ open }) => (
@@ -135,7 +149,7 @@ const PresetDrawerSvg: React.FC<{ open: boolean }> = ({ open }) => (
       rx="1.8"
       stroke="currentColor"
       strokeWidth="1.5"
-      animate={open ? { x: 1, fill: "rgba(34,211,238,0.22)" } : { x: 0 }}
+      animate={open ? { x: 1, fill: "rgba(82,166,159,0.22)" } : { x: 0 }}
       transition={{ type: "spring", stiffness: 360, damping: 24 }}
     />
     <motion.rect
@@ -144,7 +158,7 @@ const PresetDrawerSvg: React.FC<{ open: boolean }> = ({ open }) => (
       width="7"
       height="5.5"
       rx="1.8"
-      stroke="#F5C542"
+      stroke="#D4AF63"
       strokeWidth="1.5"
       animate={open ? { x: -1 } : { x: 0 }}
     />
@@ -163,47 +177,6 @@ const PresetDrawerSvg: React.FC<{ open: boolean }> = ({ open }) => (
   </svg>
 );
 
-const MiniSpringGraph: React.FC<{ samples: number[]; accent: string }> = ({ samples, accent }) => {
-  const W = 100;
-  const H = 40;
-  const min = Math.min(...samples, 0);
-  const max = Math.max(...samples, 1);
-  const range = max - min || 1;
-  const path = samples
-    .map((v, i) => {
-      const x = (i / (samples.length - 1)) * W;
-      const y = H - ((v - min) / range) * H;
-      return `${i === 0 ? "M" : "L"}${x.toFixed(2)},${y.toFixed(2)}`;
-    })
-    .join(" ");
-  const targetY = H - ((1 - min) / range) * H;
-  return (
-    <svg
-      viewBox={`0 0 ${W} ${H}`}
-      className="h-20 w-full"
-      preserveAspectRatio="none"
-      aria-label="منحنی حرکت"
-    >
-      <line
-        x1="0"
-        y1={targetY}
-        x2={W}
-        y2={targetY}
-        stroke="rgba(255,255,255,0.12)"
-        strokeDasharray="2 2"
-        strokeWidth="0.4"
-      />
-      <path
-        d={path}
-        fill="none"
-        stroke={accent}
-        strokeWidth="1"
-        vectorEffect="non-scaling-stroke"
-      />
-    </svg>
-  );
-};
-
 export const MotionStudio: React.FC = () => {
   const [raw, set, reset] = usePersisted<MotionSettings>("studio-motion", DEFAULT);
   const s = { ...DEFAULT, ...raw };
@@ -216,12 +189,10 @@ export const MotionStudio: React.FC = () => {
 
   const [replay, setReplay] = useState(0);
   const [codeOpen, setCodeOpen] = useState(false);
-  const [curveOpen, setCurveOpen] = useState(false);
   const [presetsOpen, setPresetsOpen] = useState(false);
   const [headerHover, setHeaderHover] = useState(false);
   const [mobileTab, setMobileTab] = useState<"stage" | "settings" | "list">("stage");
 
-  const curvePopoverRef = useRef<HTMLDivElement | null>(null);
   const presetsPopoverRef = useRef<HTMLElement | null>(null);
   const codeTriggerRef = useRef<HTMLButtonElement | null>(null);
   const codeDialogRef = useRef<HTMLElement | null>(null);
@@ -272,25 +243,6 @@ export const MotionStudio: React.FC = () => {
       (triggerEl ?? prevFocus)?.focus();
     };
   }, [codeOpen]);
-
-  // Bezier curve corner popover dismissal
-  useEffect(() => {
-    if (!curveOpen) return;
-    const onDown = (e: PointerEvent) => {
-      if (curvePopoverRef.current && !curvePopoverRef.current.contains(e.target as Node)) {
-        setCurveOpen(false);
-      }
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setCurveOpen(false);
-    };
-    window.addEventListener("pointerdown", onDown);
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("pointerdown", onDown);
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [curveOpen]);
 
   // Preset popover dismissal
   useEffect(() => {
@@ -569,7 +521,7 @@ export function dampRtlFrameIndependent(
       </div>
 
       {/* Larger Stage Viewport */}
-      <div className="relative flex min-h-[300px] items-center justify-center overflow-visible rounded-b-[24px] bg-[#07080E] bg-engineering-dots px-6 py-12 desk:min-h-[340px]">
+      <div className="relative flex min-h-[296px] items-center justify-center overflow-hidden rounded-b-[24px] bg-[#07080E] bg-engineering-dots px-6 py-10 desk:min-h-[332px]">
         <div
           className="pointer-events-none absolute inset-0 rounded-b-[24px]"
           style={{
@@ -578,132 +530,46 @@ export function dampRtlFrameIndependent(
           }}
         />
 
-        {/* Corner Curve & Bezier Popover Trigger (Bottom-Right in RTL: bottom-3 start-3) */}
-        <div ref={curvePopoverRef} className="pointer-events-none absolute bottom-3 start-3 z-30">
-          <div className="pointer-events-auto relative">
-            <AnimatePresence>
-              {curveOpen && (
-                <motion.div
-                  initial={{ opacity: 0, x: -8, scale: 0.94 }}
-                  animate={{ opacity: 1, x: 0, scale: 1 }}
-                  exit={{ opacity: 0, x: -6, scale: 0.95 }}
-                  transition={{ type: "spring", stiffness: 360, damping: 28 }}
-                  className="absolute bottom-0 start-11 z-40 w-[390px] max-w-[calc(100vw-8rem)] space-y-2.5 rounded-2xl border border-white/[0.14] bg-[#0B0E17]/97 p-3 shadow-[0_24px_60px_-14px_rgba(0,0,0,0.96)] backdrop-blur-xl"
-                >
-                  <div className="flex items-center justify-between text-[11px] font-bold text-zinc-200">
-                    <span>منحنی حرکت و تنظیمات بیزی</span>
-                    <button
-                      type="button"
-                      onClick={() => setCurveOpen(false)}
-                      aria-label="بستن"
-                      className="rounded-md p-0.5 text-zinc-500 hover:text-white"
-                    >
-                      <X className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
+        {/* Delay Progress Indicator (prevents silent wait confusion when delay > 0) */}
+        {delaySec > 0.02 && (
+          <motion.div
+            key={`delay-bar-${replay}-${s.target}-${s.mode}-${delaySec}`}
+            aria-hidden="true"
+            initial={{ scaleX: 0, opacity: 1 }}
+            animate={{ scaleX: 1, opacity: [1, 1, 0] }}
+            transition={{
+              duration: delaySec + 0.16,
+              times: [0, delaySec / (delaySec + 0.16), 1],
+              ease: "linear",
+            }}
+            style={{ originX: 1 }}
+            className="pointer-events-none absolute inset-x-0 top-0 z-20 h-[2.5px] bg-gradient-to-l from-cyan-300 via-[color:var(--accent)] to-amber-300"
+          />
+        )}
 
-                  <div className="grid grid-cols-2 gap-2.5">
-                    <div className="rounded-xl border border-white/[0.06] bg-black/40 p-2">
-                      <MiniSpringGraph samples={analysis.samples} accent="var(--accent)" />
-                      <div
-                        className="font-numeric mt-1 flex items-center justify-between text-[9.5px] text-zinc-500"
-                        dir="ltr"
-                      >
-                        <span>{faNum(0)}s</span>
-                        <span>{faNum(analysis.settleTime.toFixed(2))}s</span>
-                        <span>{faNum(3)}s</span>
-                      </div>
-                    </div>
-
-                    <div className="flex flex-col justify-between rounded-xl border border-white/[0.06] bg-black/40 p-2">
-                      <svg viewBox="0 0 100 100" className="mx-auto h-20 w-24">
-                        <rect
-                          x="0"
-                          y="0"
-                          width="100"
-                          height="100"
-                          fill="none"
-                          stroke="rgba(255,255,255,0.08)"
-                          strokeWidth="0.6"
-                        />
-                        <path
-                          d={`M0,100 C${s.bezier[0] * 100},${100 - s.bezier[1] * 100} ${s.bezier[2] * 100},${100 - s.bezier[3] * 100} 100,0`}
-                          fill="none"
-                          stroke="var(--accent)"
-                          strokeWidth="1.5"
-                        />
-                        <circle
-                          cx={s.bezier[0] * 100}
-                          cy={100 - s.bezier[1] * 100}
-                          r="2.6"
-                          fill="#22D3EE"
-                        />
-                        <circle
-                          cx={s.bezier[2] * 100}
-                          cy={100 - s.bezier[3] * 100}
-                          r="2.6"
-                          fill="#F5C542"
-                        />
-                      </svg>
-                      <div
-                        className="font-numeric text-center text-[9.5px] text-zinc-400"
-                        dir="ltr"
-                      >
-                        [{s.bezier.map((b) => faNum(b.toFixed(2))).join(", ")}]
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-4 gap-1.5">
-                    {(["x1", "y1", "x2", "y2"] as const).map((axis, i) => (
-                      <RotaryKnob
-                        key={axis}
-                        label={axis}
-                        value={s.bezier[i]}
-                        min={axis.startsWith("x") ? 0 : -0.5}
-                        max={axis.startsWith("x") ? 1 : 1.5}
-                        step={0.05}
-                        format={(v) => faNum(v.toFixed(2))}
-                        size="sm"
-                        onChange={(v) => {
-                          const next = [...s.bezier] as [number, number, number, number];
-                          next[i] = v;
-                          set({ bezier: next });
-                        }}
-                      />
-                    ))}
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-
-            <motion.button
-              type="button"
-              whileHover={prefersReducedMotion ? undefined : { scale: 1.08, y: -1 }}
-              whileTap={prefersReducedMotion ? undefined : { scale: 0.94 }}
-              onClick={() => {
-                soundEngine.playTick(1);
-                setCurveOpen((o) => !o);
-              }}
-              aria-label="نمودار منحنی حرکت و تنظیمات بیزی"
-              aria-expanded={curveOpen}
-              title="منحنی حرکت و بیزی"
-              className={cn(
-                "flex h-9 w-9 items-center justify-center rounded-full border backdrop-blur-md transition-colors",
-                curveOpen
-                  ? "border-[color:var(--accent)]/60 bg-[color:var(--accent)]/20 text-white shadow-[0_0_24px_-6px_rgba(var(--accent-glow),0.8)]"
-                  : "border-white/[0.14] bg-[#0B0E17]/88 text-zinc-300 hover:border-white/30 hover:text-white"
-              )}
-            >
-              <CurveTriggerSvg open={curveOpen} />
-            </motion.button>
-          </div>
-        </div>
+        {/* Rest-position subtle target outline so user immediately sees motion destination */}
+        {!prefersReducedMotion && delaySec > 0.02 && (
+          <motion.div
+            key={`ghost-${replay}-${s.target}-${delaySec}`}
+            aria-hidden="true"
+            initial={{ opacity: 0.48 }}
+            animate={{ opacity: 0 }}
+            transition={{ delay: delaySec, duration: 0.25 }}
+            className={cn(
+              "pointer-events-none absolute rounded-2xl border border-dashed border-cyan-300/35",
+              s.target === "card"
+                ? "h-48 w-80 max-w-[calc(100%-3rem)]"
+                : s.target === "orb"
+                  ? "h-32 w-32 rounded-full"
+                  : "h-16 w-64 max-w-[calc(100%-3rem)]"
+            )}
+          />
+        )}
 
         {/* Animated Motion Subject */}
         <motion.div
           key={`${replay}-${s.target}-${s.mode}`}
-          style={{ transformPerspective: 600 }}
+          style={{ transformPerspective: 600, willChange: "transform, opacity, filter" }}
           initial={initial}
           animate={animate}
           whileHover={hover}
@@ -727,11 +593,6 @@ export function dampRtlFrameIndependent(
                 <div>
                   <p className="font-hasti text-[23px] leading-snug text-white">
                     {s.content || DEFAULT.content}
-                  </p>
-                  <p className="font-numeric mt-1 text-[11px] text-zinc-400">
-                    {s.mode === "spring"
-                      ? `فنر · k=${faNum(s.stiffness)} · d=${faNum(s.damping)}`
-                      : `بیزی · ${faNum(s.durationS)}s`}
                   </p>
                 </div>
               </div>
@@ -769,7 +630,7 @@ export function dampRtlFrameIndependent(
         mobileTab !== "list" && "hidden desk:block"
       )}
     >
-      {/* Desktop Top-Left Stage Pill Trigger */}
+      {/* Desktop Top-Left Stage Pill Trigger (compact & refined) */}
       <div className="pointer-events-auto hidden justify-end desk:flex">
         <motion.button
           type="button"
@@ -782,7 +643,7 @@ export function dampRtlFrameIndependent(
           aria-expanded={presetsOpen}
           aria-controls="motion-presets-popover"
           className={cn(
-            "inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[11px] font-bold backdrop-blur-md transition-colors",
+            "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10.5px] font-bold backdrop-blur-md transition-colors",
             presetsOpen
               ? "border-[color:var(--accent)]/60 bg-[#0B0E17]/95 text-white shadow-[0_12px_30px_-10px_rgba(var(--accent-glow),0.65)]"
               : "border-white/[0.14] bg-[#0B0E17]/88 text-zinc-200 hover:border-white/30 hover:text-white"
@@ -790,7 +651,7 @@ export function dampRtlFrameIndependent(
         >
           <PresetDrawerSvg open={presetsOpen} />
           <span>
-            حرکت‌های آماده ·{" "}
+            حرکت‌ها ·{" "}
             <span className="text-[color:var(--accent)]">{preset?.labelFa ?? "سفارشی"}</span>
           </span>
         </motion.button>
@@ -836,15 +697,18 @@ export function dampRtlFrameIndependent(
                     onClick={() => applyPreset(p)}
                     aria-pressed={active}
                     className={cn(
-                      "flex flex-col items-start rounded-xl border px-2.5 py-2 text-start transition-all active:scale-95",
+                      "group flex items-center gap-2 rounded-xl border px-2 py-2 text-start transition-all active:scale-95",
                       active
                         ? "border-[color:var(--accent)]/60 bg-[color:var(--accent)]/16 text-white shadow-[0_6px_18px_-8px_rgba(var(--accent-glow),0.7)]"
                         : "border-white/[0.07] bg-white/[0.02] text-zinc-300 hover:border-white/25 hover:text-white"
                     )}
                   >
-                    <span className="text-[11.5px] font-bold">{p.labelFa}</span>
-                    <span className="mt-0.5 line-clamp-1 text-[9.5px] text-zinc-400">
-                      {p.hintFa}
+                    <PresetCurveGlyph id={p.id} active={active} />
+                    <span className="min-w-0">
+                      <span className="block text-[11px] font-bold leading-tight">{p.labelFa}</span>
+                      <span className="mt-0.5 line-clamp-1 block text-[9.5px] text-zinc-400">
+                        {p.hintFa}
+                      </span>
                     </span>
                   </button>
                 );
@@ -875,192 +739,162 @@ export function dampRtlFrameIndependent(
     </section>
   );
 
-  /* Bottom Row Settings Deck: Right = Path/3D/Effects, Left = Spring Core Physics */
-  const settings = (
-    <div className="grid grid-cols-1 gap-3 desk:grid-cols-12">
-      {/* Bottom-Right: Path, 3D Dimensions & Effects */}
-      <Panel
-        className="desk:col-span-7"
-        title="مسیر، ابعاد سه‌بعدی و جلوه‌ها"
-        subtitle="جهت ورود RTL، پرش عمودی، مقیاس، محوشدگی و چرخش فضایی"
-      >
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-          <RotaryKnob
-            label="فاصله افقی"
-            value={s.distance}
-            min={0}
-            max={320}
-            step={4}
-            defaultValue={DEFAULT.distance}
-            unit="px"
-            size="sm"
-            accent="#22D3EE"
-            onChange={(v) => set({ distance: v })}
-          />
-          <RotaryKnob
-            label="پرش عمودی"
-            value={s.liftY ?? 0}
-            min={-120}
-            max={120}
-            step={4}
-            defaultValue={0}
-            unit="px"
-            size="sm"
-            accent="#22D3EE"
-            onChange={(v) => set({ liftY: v })}
-          />
-          <RotaryKnob
-            label="مقیاس"
-            value={s.initialScale ?? 0.94}
-            min={0.5}
-            max={1.35}
-            step={0.02}
-            defaultValue={DEFAULT.initialScale}
-            size="sm"
-            accent="#A78BFA"
-            onChange={(v) => set({ initialScale: v })}
-          />
-          <RotaryKnob
-            label="محوشدگی Blur"
-            value={s.blur}
-            min={0}
-            max={30}
-            defaultValue={DEFAULT.blur}
-            unit="px"
-            size="sm"
-            accent="#F5C542"
-            onChange={(v) => set({ blur: v })}
-          />
-          <RotaryKnob
-            label="چرخش Y"
-            value={s.rotateY ?? 0}
-            min={-45}
-            max={45}
-            step={2}
-            defaultValue={0}
-            unit="°"
-            size="sm"
-            accent="#FB7185"
-            onChange={(v) => set({ rotateY: v })}
-          />
-          <RotaryKnob
-            label="چرخش X"
-            value={s.rotateX ?? 0}
-            min={-45}
-            max={45}
-            step={2}
-            defaultValue={0}
-            unit="°"
-            size="sm"
-            accent="#FB7185"
-            onChange={(v) => set({ rotateX: v })}
-          />
-          <RotaryKnob
-            label="تأخیر"
-            value={s.delay ?? 0}
-            min={0}
-            max={1}
-            step={0.05}
-            defaultValue={0}
-            unit="s"
-            size="sm"
-            accent="#22D3EE"
-            onChange={(v) => set({ delay: v })}
-          />
-          <RotaryKnob
-            label="بزرگ‌نمایی هاور"
-            value={s.scale}
-            min={1}
-            max={1.35}
-            step={0.01}
-            defaultValue={DEFAULT.scale}
-            size="sm"
-            accent="#A78BFA"
-            onChange={(v) => set({ scale: v })}
-          />
-        </div>
-      </Panel>
+  /* Split settings panels so Path/3D hugs directly under Stage (Right 7 col) and Spring Core sits snug under Monitors (Left 5 col) */
+  const pathEffectsPanel = (
+    <Panel
+      title="مسیر، ابعاد سه‌بعدی و جلوه‌ها"
+      subtitle="جهت ورود RTL، پرش عمودی، مقیاس، محوشدگی و چرخش فضایی"
+    >
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+        <RotaryKnob
+          label="فاصله افقی"
+          value={s.distance}
+          min={0}
+          max={320}
+          step={4}
+          defaultValue={DEFAULT.distance}
+          unit="px"
+          size="sm"
+          accent="#52A69F"
+          onChange={(v) => set({ distance: v })}
+        />
+        <RotaryKnob
+          label="پرش عمودی"
+          value={s.liftY ?? 0}
+          min={-120}
+          max={120}
+          step={4}
+          defaultValue={0}
+          unit="px"
+          size="sm"
+          accent="#52A69F"
+          onChange={(v) => set({ liftY: v })}
+        />
+        <RotaryKnob
+          label="مقیاس"
+          value={s.initialScale ?? 0.94}
+          min={0.5}
+          max={1.35}
+          step={0.02}
+          defaultValue={DEFAULT.initialScale}
+          size="sm"
+          accent="#9D8BBF"
+          onChange={(v) => set({ initialScale: v })}
+        />
+        <RotaryKnob
+          label="محوشدگی Blur"
+          value={s.blur}
+          min={0}
+          max={30}
+          defaultValue={DEFAULT.blur}
+          unit="px"
+          size="sm"
+          accent="#D4AF63"
+          onChange={(v) => set({ blur: v })}
+        />
+        <RotaryKnob
+          label="چرخش Y"
+          value={s.rotateY ?? 0}
+          min={-45}
+          max={45}
+          step={2}
+          defaultValue={0}
+          unit="°"
+          size="sm"
+          accent="#FB7185"
+          onChange={(v) => set({ rotateY: v })}
+        />
+        <RotaryKnob
+          label="چرخش X"
+          value={s.rotateX ?? 0}
+          min={-45}
+          max={45}
+          step={2}
+          defaultValue={0}
+          unit="°"
+          size="sm"
+          accent="#FB7185"
+          onChange={(v) => set({ rotateX: v })}
+        />
+        <RotaryKnob
+          label="تأخیر"
+          value={s.delay ?? 0}
+          min={0}
+          max={1}
+          step={0.05}
+          defaultValue={0}
+          unit="s"
+          size="sm"
+          accent="#52A69F"
+          onChange={(v) => set({ delay: v })}
+        />
+        <RotaryKnob
+          label="بزرگ‌نمایی هاور"
+          value={s.scale}
+          min={1}
+          max={1.35}
+          step={0.01}
+          defaultValue={DEFAULT.scale}
+          size="sm"
+          accent="#9D8BBF"
+          onChange={(v) => set({ scale: v })}
+        />
+      </div>
+    </Panel>
+  );
 
-      {/* Bottom-Left: Core Spring Physics & Timing */}
-      <Panel
-        className="flex flex-col justify-between desk:col-span-5"
-        title="هستهٔ فیزیک فنر و زمان‌بندی"
-        subtitle="قدرت کشش، میزان توقف نوسان، جرم جسم و مدت زمان"
-      >
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-          <RotaryKnob
-            label="سختی فنر"
-            value={s.stiffness}
-            min={40}
-            max={900}
-            step={10}
-            defaultValue={DEFAULT.stiffness}
-            size="sm"
-            accent="#22D3EE"
-            onChange={(v) => set({ stiffness: v })}
-          />
-          <RotaryKnob
-            label="میرایی"
-            value={s.damping}
-            min={4}
-            max={70}
-            defaultValue={DEFAULT.damping}
-            size="sm"
-            accent="#22D3EE"
-            onChange={(v) => set({ damping: v })}
-          />
-          <RotaryKnob
-            label="جرم جسم"
-            value={s.mass}
-            min={0.2}
-            max={3}
-            step={0.05}
-            defaultValue={DEFAULT.mass}
-            size="sm"
-            accent="#22D3EE"
-            onChange={(v) => set({ mass: v })}
-          />
-          <RotaryKnob
-            label="مدت زمان"
-            value={s.durationS}
-            min={0.1}
-            max={2}
-            step={0.05}
-            defaultValue={DEFAULT.durationS}
-            unit="s"
-            size="sm"
-            accent="#F5C542"
-            onChange={(v) => set({ durationS: v })}
-          />
-        </div>
-
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] pt-3">
-          <div className="flex flex-wrap items-center gap-2 text-[11px] text-zinc-400">
-            <span className="rounded-lg border border-white/[0.06] bg-black/35 px-2.5 py-1">
-              فرکانس طبیعی:{" "}
-              <strong className="font-numeric text-cyan-300" dir="ltr">
-                {faNum(analysis.naturalFreq.toFixed(2))} Hz
-              </strong>
-            </span>
-            <span className="rounded-lg border border-white/[0.06] bg-black/35 px-2.5 py-1">
-              سرعت اوج:{" "}
-              <strong className="font-numeric text-amber-300" dir="ltr">
-                {faNum(analysis.peakVelocity.toFixed(2))}
-              </strong>
-            </span>
-          </div>
-
-          <button
-            type="button"
-            onClick={replayAll}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-1.5 text-[11px] font-semibold text-zinc-200 transition-colors hover:border-[color:var(--accent)]/45 hover:text-white"
-          >
-            <Play className="h-3 w-3 text-[color:var(--accent)]" />
-            <span>اجرای مجدد</span>
-          </button>
-        </div>
-      </Panel>
-    </div>
+  const springCorePanel = (
+    <Panel
+      title="هستهٔ فیزیک فنر و زمان‌بندی"
+      subtitle="قدرت کشش، میزان توقف نوسان، جرم جسم و مدت زمان"
+    >
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+        <RotaryKnob
+          label="سختی فنر"
+          value={s.stiffness}
+          min={40}
+          max={900}
+          step={10}
+          defaultValue={DEFAULT.stiffness}
+          size="sm"
+          accent="#52A69F"
+          onChange={(v) => set({ stiffness: v })}
+        />
+        <RotaryKnob
+          label="میرایی"
+          value={s.damping}
+          min={4}
+          max={70}
+          defaultValue={DEFAULT.damping}
+          size="sm"
+          accent="#52A69F"
+          onChange={(v) => set({ damping: v })}
+        />
+        <RotaryKnob
+          label="جرم جسم"
+          value={s.mass}
+          min={0.2}
+          max={3}
+          step={0.05}
+          defaultValue={DEFAULT.mass}
+          size="sm"
+          accent="#52A69F"
+          onChange={(v) => set({ mass: v })}
+        />
+        <RotaryKnob
+          label="مدت زمان"
+          value={s.durationS}
+          min={0.1}
+          max={2}
+          step={0.05}
+          defaultValue={DEFAULT.durationS}
+          unit="s"
+          size="sm"
+          accent="#D4AF63"
+          onChange={(v) => set({ durationS: v })}
+        />
+      </div>
+    </Panel>
   );
 
   return (
@@ -1069,7 +903,7 @@ export function dampRtlFrameIndependent(
       <header
         onMouseEnter={() => setHeaderHover(true)}
         onMouseLeave={() => setHeaderHover(false)}
-        className="flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/[0.09] bg-gradient-to-l from-[#0C131C]/92 via-[#090B13]/92 to-[#0A0C14]/92 px-4 py-2.5 shadow-[0_12px_36px_-22px_rgba(34,211,238,0.45)] backdrop-blur-xl"
+        className="flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/[0.09] bg-gradient-to-l from-[#0C131C]/92 via-[#090B13]/92 to-[#0A0C14]/92 px-4 py-2.5 shadow-[0_12px_36px_-22px_rgba(82,166,159,0.45)] backdrop-blur-xl"
       >
         <div className="flex min-w-0 items-center gap-3">
           <MotionStudioLogo active={headerHover} />
@@ -1079,6 +913,17 @@ export function dampRtlFrameIndependent(
         </div>
 
         <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
+          <motion.button
+            type="button"
+            whileHover={prefersReducedMotion ? undefined : { y: -2 }}
+            whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}
+            onClick={replayAll}
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-cyan-400/35 bg-cyan-400/10 px-3.5 text-[11.5px] font-bold text-cyan-200 transition-colors hover:border-cyan-300 hover:bg-cyan-400/20 hover:text-white"
+          >
+            <Play className="h-3.5 w-3.5 text-cyan-300" />
+            <span>اجرای مجدد</span>
+          </motion.button>
+
           <motion.button
             ref={codeTriggerRef}
             type="button"
@@ -1146,10 +991,10 @@ export function dampRtlFrameIndependent(
         ))}
       </nav>
 
-      {/* Studio Workspace: Top Row = Stage (Right 7 col) + 2 Live Monitors (Left 5 col); Bottom Row = Settings (12 col) */}
-      <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 overflow-y-auto studio-scroll desk:grid-cols-12">
-        {/* Top-Right: Preview Stage + Top-Left Floating Preset Popover */}
-        <div className="relative min-w-0 desk:col-span-7">
+      {/* Studio Workspace: Right Column (7 col) = Stage + Path/3D hugged snug below; Left Column (5 col) = 2 Live Monitors + Spring Core hugged snug below */}
+      <div className="grid min-h-0 flex-1 grid-cols-1 items-start gap-3 overflow-y-auto studio-scroll desk:grid-cols-12">
+        {/* Right Column (7 col): Preview Stage + Top-Left Floating Preset Popover + Path/3D/Effects Panel */}
+        <div className="relative flex min-w-0 flex-col gap-3 desk:col-span-7">
           <section
             data-rail="stage"
             className={cn("min-w-0", mobileTab !== "stage" && "hidden desk:block")}
@@ -1157,44 +1002,44 @@ export function dampRtlFrameIndependent(
             {stage}
           </section>
           {presetListRail}
+          <section
+            data-rail="settings"
+            className={cn("min-w-0", mobileTab !== "settings" && "hidden desk:block")}
+          >
+            {pathEffectsPanel}
+          </section>
         </div>
 
-        {/* Top-Left: Two Live Physics & 3D Wireframe Monitors */}
-        <div
-          className={cn(
-            "flex min-w-0 flex-col justify-between gap-3 desk:col-span-5",
-            mobileTab !== "stage" && "hidden desk:flex"
-          )}
-        >
-          <SpringImpulseMonitor
-            mode={s.mode}
-            params={{ stiffness: s.stiffness, damping: s.damping, mass: s.mass }}
-            durationS={s.durationS}
-            bezier={s.bezier}
-            analysis={analysis}
-            replayKey={replay}
-          />
-          <TrajectoryWireframeMonitor
-            distance={s.distance}
-            liftY={s.liftY ?? 0}
-            scale={s.initialScale ?? 0.94}
-            blurPx={s.blur}
-            rotateY={s.rotateY ?? 0}
-            rotateX={s.rotateX ?? 0}
-            delayS={s.delay ?? 0}
-          />
+        {/* Left Column (5 col): Two Live Physics & 3D Wireframe Monitors + Core Spring Physics Panel */}
+        <div className="flex min-w-0 flex-col gap-3 desk:col-span-5">
+          <div
+            className={cn(
+              "flex min-w-0 flex-col gap-3",
+              mobileTab !== "stage" && "hidden desk:flex"
+            )}
+          >
+            <SpringImpulseMonitor
+              mode={s.mode}
+              params={{ stiffness: s.stiffness, damping: s.damping, mass: s.mass }}
+              durationS={s.durationS}
+              bezier={s.bezier}
+              analysis={analysis}
+              replayKey={replay}
+            />
+            <TrajectoryWireframeMonitor
+              distance={s.distance}
+              liftY={s.liftY ?? 0}
+              scale={s.initialScale ?? 0.94}
+              blurPx={s.blur}
+              rotateY={s.rotateY ?? 0}
+              rotateX={s.rotateX ?? 0}
+              delayS={s.delay ?? 0}
+            />
+          </div>
+          <div className={cn("min-w-0", mobileTab !== "settings" && "hidden desk:block")}>
+            {springCorePanel}
+          </div>
         </div>
-
-        {/* Bottom Row: Path/3D/Effects (Right) & Core Spring Physics (Left) */}
-        <section
-          data-rail="settings"
-          className={cn(
-            "min-w-0 desk:col-span-12",
-            mobileTab !== "settings" && "hidden desk:block"
-          )}
-        >
-          {settings}
-        </section>
       </div>
 
       {/* Code Export Modal Dialog */}

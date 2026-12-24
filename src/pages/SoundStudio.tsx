@@ -133,7 +133,7 @@ const SoundStudioLogo: React.FC<{ active?: boolean }> = ({ active = false }) => 
   return (
     <span
       aria-hidden
-      className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-rose-400/35 bg-gradient-to-b from-rose-400/15 via-rose-500/5 to-transparent shadow-[0_0_24px_-8px_rgba(251,113,133,0.85)]"
+      className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-rose-400/35 bg-gradient-to-b from-rose-400/15 via-rose-500/5 to-transparent shadow-[0_0_24px_-8px_rgba(194,118,108,0.85)]"
     >
       <svg viewBox="0 0 36 36" fill="none" className="h-6 w-6 overflow-visible">
         {[11, 16, 21, 26].map((x, idx) => {
@@ -145,7 +145,7 @@ const SoundStudioLogo: React.FC<{ active?: boolean }> = ({ active = false }) => 
               x2={x}
               y1={18 - rest / 2}
               y2={18 + rest / 2}
-              stroke={idx % 2 === 0 ? "#FB7185" : "#F5C542"}
+              stroke={idx % 2 === 0 ? "#FB7185" : "#D4AF63"}
               strokeWidth="2.4"
               strokeLinecap="round"
               animate={
@@ -722,7 +722,7 @@ export const SoundStudio: React.FC = () => {
             className={cn(
               "flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition-all",
               playing
-                ? "border-rose-400 bg-rose-500 text-white shadow-[0_0_24px_rgba(251,113,133,0.75)]"
+                ? "border-rose-400 bg-rose-500 text-white shadow-[0_0_24px_rgba(194,118,108,0.75)]"
                 : "border-rose-400/50 bg-rose-400/15 text-rose-300 hover:bg-rose-400/25 hover:text-white"
             )}
           >
@@ -789,7 +789,7 @@ export const SoundStudio: React.FC = () => {
           className="pointer-events-none absolute inset-0 opacity-75"
           style={{
             background:
-              "radial-gradient(60% 110% at 50% 50%, rgba(251,113,133,0.12), transparent 72%)",
+              "radial-gradient(60% 110% at 50% 50%, rgba(194,118,108,0.12), transparent 72%)",
           }}
         />
         <div className="relative">
@@ -855,7 +855,7 @@ export const SoundStudio: React.FC = () => {
             aria-hidden
             className={cn(
               "h-1.5 w-1.5 shrink-0 rounded-full",
-              s.noise ? "bg-amber-400 shadow-[0_0_8px_#F5C542]" : "bg-zinc-600"
+              s.noise ? "bg-amber-400 shadow-[0_0_8px_#D4AF63]" : "bg-zinc-600"
             )}
           />
           <span className="truncate">افزودن بافت نویز</span>
@@ -873,6 +873,107 @@ export const SoundStudio: React.FC = () => {
           <RotateCcw className="h-3 w-3 shrink-0 text-rose-300" />
           <span className="truncate">رندر دوباره شکل موج</span>
         </button>
+      </div>
+
+      {/* Live UI Scenario Test Pads & Instant Code Copy (fills desk:col-span-5 cleanly with zero scroll) */}
+      <div className="space-y-2 border-t border-white/[0.06] bg-gradient-to-b from-[#090B12] to-[#06070B] px-3.5 py-2.5">
+        <div className="flex items-center justify-between gap-2 text-[10.5px]">
+          <span className="font-bold text-zinc-200">آزمون زنده در سناریوهای رابط</span>
+          <span className="font-numeric text-[10px] text-zinc-400">
+            {seconds(audibleDuration(customizedDesign, options))} · پژواک{" "}
+            {faNum(Math.round((s.reverbMix ?? 0.28) * 100))}%
+          </span>
+        </div>
+
+        <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4 desk:grid-cols-2">
+          {[
+            {
+              label: "کلیک دکمه",
+              hint: "زیر و سریع",
+              pitchMul: 1.15,
+              gainMul: 0.85,
+              cutoffMul: 1.25,
+              stretchMul: 0.72,
+              accent: "#FB7185",
+            },
+            {
+              label: "باز کردن کشو",
+              hint: "نرم و گرم",
+              pitchMul: 0.82,
+              gainMul: 0.9,
+              cutoffMul: 0.75,
+              stretchMul: 1.2,
+              accent: "#6E9BB5",
+            },
+            {
+              label: "تأیید موفق",
+              hint: "شفاف و روشن",
+              pitchMul: 1.28,
+              gainMul: 1,
+              cutoffMul: 1.45,
+              stretchMul: 0.95,
+              accent: "#5FA882",
+            },
+            {
+              label: "اعلان هشدار",
+              hint: "بم و فشرده",
+              pitchMul: 0.68,
+              gainMul: 1.05,
+              cutoffMul: 0.6,
+              stretchMul: 1.08,
+              accent: "#D4AF63",
+            },
+          ].map((pad) => (
+            <motion.button
+              key={pad.label}
+              type="button"
+              whileTap={reduced ? undefined : { scale: 0.95 }}
+              onClick={() => {
+                interacted.current = true;
+                const ok = soundEngine.playDesign(
+                  { ...customizedDesign },
+                  {
+                    ...options,
+                    pitch: Math.max(0.4, Math.min(2.4, (s.pitch ?? 1) * pad.pitchMul)),
+                    gain: Math.max(0.1, Math.min(2.2, (s.gain ?? 1) * pad.gainMul)),
+                    cutoff: Math.max(0.2, Math.min(3, (s.cutoff ?? 1) * pad.cutoffMul)),
+                    stretch: Math.max(0.4, Math.min(2.5, s.stretch * pad.stretchMul)),
+                    force: true,
+                  }
+                );
+                if (!ok) {
+                  toast.push("پخش ممکن نشد", { tone: "error" });
+                }
+              }}
+              className="group flex items-center justify-between gap-2 rounded-xl border border-white/[0.08] bg-white/[0.025] px-2.5 py-2 text-start transition-colors hover:border-white/25 hover:bg-white/[0.05]"
+            >
+              <span className="min-w-0">
+                <span className="block truncate text-[11px] font-bold text-zinc-100">
+                  {pad.label}
+                </span>
+                <span className="block truncate text-[9.5px] text-zinc-500">{pad.hint}</span>
+              </span>
+              <span
+                aria-hidden
+                className="h-2 w-2 shrink-0 rounded-full transition-transform group-hover:scale-125"
+                style={{ backgroundColor: pad.accent, boxShadow: `0 0 8px ${pad.accent}88` }}
+              />
+            </motion.button>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+          <CopyButton
+            compact
+            label="کپی هوک React"
+            text={`const playUiSound = () => soundEngine.playDesign(${JSON.stringify(customizedDesign)}, ${JSON.stringify(options)});`}
+          />
+          <CopyButton
+            compact
+            label="کپی JSON طراحی"
+            text={JSON.stringify({ id: selected.id, options, design: customizedDesign }, null, 2)}
+          />
+        </div>
       </div>
     </Panel>
   );
@@ -938,7 +1039,7 @@ export const SoundStudio: React.FC = () => {
             step={5}
             defaultValue={28}
             unit="%"
-            accent="#F5C542"
+            accent="#D4AF63"
             size="sm"
             onChange={(v) => set({ reverbMix: v / 100 })}
           />
@@ -949,7 +1050,7 @@ export const SoundStudio: React.FC = () => {
             max={1}
             step={0.1}
             defaultValue={0}
-            accent="#38BDF8"
+            accent="#6E9BB5"
             size="sm"
             onChange={(v) => set({ stereoPan: v })}
           />
@@ -960,7 +1061,7 @@ export const SoundStudio: React.FC = () => {
             max={2.2}
             step={0.1}
             defaultValue={1}
-            accent="#A78BFA"
+            accent="#9D8BBF"
             size="sm"
             onChange={(v) => set({ harmonicBoost: v })}
           />
@@ -989,21 +1090,35 @@ export const SoundStudio: React.FC = () => {
       >
         <div className="space-y-2.5 p-3">
           <div className="grid grid-cols-8 gap-1.5">
-            {euclidPattern.map((hit, idx) => (
-              <div
-                key={idx}
-                className={cn(
-                  "flex h-6 items-center justify-center rounded-lg border font-mono text-[10px] transition-colors",
-                  seqPlaying && seqStep === idx
-                    ? "border-amber-300 bg-amber-400 font-bold text-black shadow-[0_0_14px_rgba(251,191,36,0.75)]"
-                    : hit
-                      ? "border-rose-400/50 bg-rose-400/15 text-rose-300"
-                      : "border-white/[0.07] bg-black/40 text-zinc-600"
-                )}
-              >
-                {hit ? "●" : "·"}
-              </div>
-            ))}
+            {euclidPattern.map((hit, idx) => {
+              const isCurrent = seqPlaying && seqStep === idx;
+              return (
+                <motion.div
+                  key={idx}
+                  animate={isCurrent ? { scale: 1.08 } : { scale: 1 }}
+                  transition={{ type: "spring", stiffness: 420, damping: 22 }}
+                  className={cn(
+                    "relative flex h-7 items-center justify-center rounded-xl border font-mono text-[10px] transition-colors",
+                    isCurrent
+                      ? "border-amber-300 bg-amber-400 font-bold text-black shadow-[0_0_16px_rgba(251,191,36,0.8)]"
+                      : hit
+                        ? "border-rose-400/45 bg-rose-400/14 text-rose-300"
+                        : "border-white/[0.06] bg-black/40 text-zinc-600"
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "h-2 w-2 rounded-full transition-transform",
+                      isCurrent
+                        ? "scale-125 bg-black"
+                        : hit
+                          ? "bg-rose-400 shadow-[0_0_6px_rgba(194,118,108,0.8)]"
+                          : "h-1 w-1 bg-zinc-600"
+                    )}
+                  />
+                </motion.div>
+              );
+            })}
           </div>
 
           <div className="grid grid-cols-3 gap-2">
@@ -1014,7 +1129,7 @@ export const SoundStudio: React.FC = () => {
               max={s.euclidSteps ?? 8}
               step={1}
               defaultValue={5}
-              accent="#F5C542"
+              accent="#D4AF63"
               size="sm"
               onChange={(v) => set({ euclidPulses: v })}
             />
@@ -1025,7 +1140,7 @@ export const SoundStudio: React.FC = () => {
               max={16}
               step={1}
               defaultValue={8}
-              accent="#F5C542"
+              accent="#D4AF63"
               size="sm"
               onChange={(v) =>
                 set({ euclidSteps: v, euclidPulses: Math.min(s.euclidPulses ?? 5, v) })
@@ -1039,7 +1154,7 @@ export const SoundStudio: React.FC = () => {
               step={2}
               defaultValue={116}
               unit="BPM"
-              accent="#F5C542"
+              accent="#D4AF63"
               size="sm"
               onChange={(v) => set({ bpm: v })}
             />
@@ -1140,7 +1255,7 @@ export const SoundStudio: React.FC = () => {
                     className={cn(
                       "group relative flex h-[60px] w-[144px] min-w-[144px] shrink-0 snap-center flex-col items-center justify-center gap-1 rounded-2xl border px-3 py-2 text-center transition-colors duration-200 will-change-transform",
                       active
-                        ? "border-rose-400/65 bg-gradient-to-b from-rose-400/[0.16] to-[#0A0C12] shadow-[0_14px_34px_-14px_rgba(251,113,133,0.75)]"
+                        ? "border-rose-400/65 bg-gradient-to-b from-rose-400/[0.16] to-[#0A0C12] shadow-[0_14px_34px_-14px_rgba(194,118,108,0.75)]"
                         : "border-white/[0.07] bg-[#0B0E16]/85 hover:border-white/25 hover:bg-white/[0.05]"
                     )}
                   >
@@ -1172,7 +1287,7 @@ export const SoundStudio: React.FC = () => {
         <header
           onMouseEnter={() => setHeaderHover(true)}
           onMouseLeave={() => setHeaderHover(false)}
-          className="flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/[0.09] bg-gradient-to-l from-[#180E14]/92 via-[#090B13]/92 to-[#0A0C14]/92 px-4 py-2 shadow-[0_12px_36px_-22px_rgba(251,113,133,0.45)] backdrop-blur-xl"
+          className="flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/[0.09] bg-gradient-to-l from-[#180E14]/92 via-[#090B13]/92 to-[#0A0C14]/92 px-4 py-2 shadow-[0_12px_36px_-22px_rgba(194,118,108,0.45)] backdrop-blur-xl"
         >
           <div className="flex min-w-0 items-center gap-3">
             <SoundStudioLogo active={headerHover || playing} />
@@ -1323,7 +1438,7 @@ export const SoundStudio: React.FC = () => {
               animate={reduced ? { opacity: 1 } : { opacity: 1, x: 0, y: 0, scale: 1 }}
               exit={reduced ? { opacity: 0 } : { opacity: 0, x: 70, y: -24, scale: 0.94 }}
               transition={{ type: "spring", stiffness: 280, damping: 24 }}
-              className="w-full max-w-xl overflow-hidden rounded-[26px] border border-amber-400/35 bg-gradient-to-br from-[#14111B]/96 via-[#0A0C14]/98 to-[#07080E] p-6 shadow-[0_36px_110px_-20px_rgba(245,197,66,0.3)] backdrop-blur-2xl focus:outline-none"
+              className="w-full max-w-xl overflow-hidden rounded-[26px] border border-amber-400/35 bg-gradient-to-br from-[#14111B]/96 via-[#0A0C14]/98 to-[#07080E] p-6 shadow-[0_36px_110px_-20px_rgba(212,175,99,0.3)] backdrop-blur-2xl focus:outline-none"
             >
               <div className="mb-4 flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
@@ -1402,7 +1517,7 @@ export const SoundStudio: React.FC = () => {
               transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
               className="flex max-h-[min(88dvh,760px)] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-rose-400/30 bg-[#090B12] shadow-[0_32px_100px_-24px_rgba(0,0,0,0.96)] focus:outline-none"
             >
-              <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] bg-[radial-gradient(100%_150%_at_100%_0%,rgba(251,113,133,0.14),transparent_70%)] px-4 py-3.5">
+              <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] bg-[radial-gradient(100%_150%_at_100%_0%,rgba(194,118,108,0.14),transparent_70%)] px-4 py-3.5">
                 <div className="flex items-center gap-2.5">
                   <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-rose-400/30 bg-rose-400/10 text-rose-300">
                     <Code2 className="h-4 w-4" />

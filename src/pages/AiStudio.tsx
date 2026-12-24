@@ -1,10 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
-  AlertTriangle,
-  CheckCircle2,
-  ChevronDown,
-  ChevronUp,
   Cpu,
   Database,
   FileCode2,
@@ -12,12 +8,9 @@ import {
   Layers,
   Play,
   RotateCcw,
-  ShieldCheck,
-  Sparkles,
   Square,
   Terminal,
   X,
-  Zap,
 } from "lucide-react";
 import { ALL_SKILLS_MANIFEST } from "../data/skillsManifest";
 import { ALL_AI_TRAINING_FILES } from "../data/engineFilesManifest";
@@ -47,7 +40,6 @@ import {
   PROMPT_RECIPES,
   RECIPE_CATEGORY_LABELS,
   TARGET_MODELS,
-  validateDatasetClient,
   type CompilePromptOptions,
   type DatasetPairRecord,
   type OutputLevel,
@@ -207,7 +199,7 @@ const AiNeuralLogo: React.FC<{ active?: boolean }> = ({ active = false }) => {
   return (
     <span
       aria-hidden="true"
-      className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-400/35 bg-gradient-to-b from-amber-400/15 via-violet-500/10 to-transparent shadow-[0_0_24px_-8px_rgba(232,179,58,0.8)]"
+      className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-400/35 bg-gradient-to-b from-amber-400/15 via-violet-500/10 to-transparent shadow-[0_0_24px_-8px_rgba(201,164,92,0.8)]"
     >
       <svg viewBox="0 0 36 36" fill="none" className="h-6 w-6 overflow-visible">
         <motion.path
@@ -226,7 +218,7 @@ const AiNeuralLogo: React.FC<{ active?: boolean }> = ({ active = false }) => {
         />
         <motion.path
           d="M 8 13 Q 18 28 28 11"
-          stroke="#A78BFA"
+          stroke="#9D8BBF"
           strokeWidth="1.5"
           strokeLinecap="round"
           strokeDasharray="2 3"
@@ -237,7 +229,7 @@ const AiNeuralLogo: React.FC<{ active?: boolean }> = ({ active = false }) => {
         />
         {[
           { cx: 8, cy: 13, fill: "#2DD4BF" },
-          { cx: 18, cy: 10, fill: "#F5C542" },
+          { cx: 18, cy: 10, fill: "#D4AF63" },
           { cx: 30, cy: 16, fill: "#FB7185" },
         ].map((n, idx) => (
           <motion.circle
@@ -566,13 +558,11 @@ export const AiStudio: React.FC = () => {
   const [probingGpu, setProbingGpu] = useState(false);
 
   const [inferRunning, setInferRunning] = useState(false);
-  const [inferPanelOpen, setInferPanelOpen] = useState(false);
   const [inferStatus, setInferStatus] = useState("");
   const [inferProgress, setInferProgress] = useState<number | null>(null);
   const [inferOutput, setInferOutput] = useState("");
   const [inferError, setInferError] = useState<string | null>(null);
   const [inferCorsHint, setInferCorsHint] = useState<string | null>(null);
-  const [inferMeta, setInferMeta] = useState<{ elapsedMs: number; modelUsed: string } | null>(null);
 
   const toast = useToast();
   const reduced = useReducedMotion();
@@ -697,14 +687,20 @@ export const AiStudio: React.FC = () => {
   const filteredPairs = useMemo(() => {
     if (!dataset?.pairs) return [];
     const term = pairQuery.trim().toLowerCase();
-    return dataset.pairs
-      .map((pair, originalIndex) => ({ pair, originalIndex }))
-      .filter(({ pair }) => {
-        const regOk = registryFilter === "all" || pair.registry === registryFilter;
-        const hay =
-          `${pair.registry} ${pair.component} ${pair.category ?? ""} ${pair.user}`.toLowerCase();
-        return regOk && (!term || hay.includes(term));
-      });
+    const seen = new Set<string>();
+    const deduped: { pair: DatasetPairRecord; originalIndex: number }[] = [];
+    dataset.pairs.forEach((pair, originalIndex) => {
+      const key = `${pair.registry}/${pair.component}`.toLowerCase();
+      if (seen.has(key)) return;
+      seen.add(key);
+      const regOk = registryFilter === "all" || pair.registry === registryFilter;
+      const hay =
+        `${pair.registry} ${pair.component} ${pair.category ?? ""} ${pair.user}`.toLowerCase();
+      if (regOk && (!term || hay.includes(term))) {
+        deduped.push({ pair, originalIndex });
+      }
+    });
+    return deduped;
   }, [dataset, registryFilter, pairQuery]);
 
   const activePairEntry = useMemo(() => {
@@ -713,11 +709,6 @@ export const AiStudio: React.FC = () => {
   }, [filteredPairs, pairIdx]);
 
   const currentPair = activePairEntry?.pair;
-
-  const validationReport = useMemo(() => {
-    if (!dataset?.pairs) return null;
-    return validateDatasetClient(dataset.pairs, tuning.seqLen);
-  }, [dataset, tuning.seqLen]);
 
   /* ------------------------------------------------------ actions & runners */
 
@@ -735,18 +726,16 @@ export const AiStudio: React.FC = () => {
       const ctrl = new AbortController();
       abortRef.current = ctrl;
 
-      setInferPanelOpen(true);
       setInferRunning(true);
       setInferError(null);
       setInferCorsHint(null);
       setInferOutput("");
       setInferProgress(null);
-      setInferMeta(null);
       setInferStatus("در حال آماده‌سازی موتور استنتاج…");
       soundEngine.playTick(1.1);
 
       try {
-        const res = await runHybridInference({
+        await runHybridInference({
           tier: effectiveTier,
           compiledPrompt,
           systemPrompt,
@@ -764,7 +753,6 @@ export const AiStudio: React.FC = () => {
           onProgress: (pct) => setInferProgress(pct),
           onToken: (tok) => setInferOutput((prev) => prev + tok),
         });
-        setInferMeta({ elapsedMs: res.elapsedMs, modelUsed: res.modelUsed });
         setInferStatus("تکمیل شد");
         setInferProgress(null);
         soundEngine.playSuccess();
@@ -852,9 +840,19 @@ export const AiStudio: React.FC = () => {
     (id: RecipeId, switchMobile = true) => {
       setPromptState({ recipeId: id });
       soundEngine.playTick(1);
+      requestAnimationFrame(() => {
+        const card = scrollerRef.current?.querySelector<HTMLButtonElement>(
+          `[data-recipe-id="${id}"]`
+        );
+        card?.scrollIntoView({
+          behavior: reduced ? "auto" : "smooth",
+          inline: "center",
+          block: "nearest",
+        });
+      });
       if (switchMobile) setMobileTab("stage");
     },
-    [setPromptState]
+    [setPromptState, reduced]
   );
 
   const handleRecipeKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, idx: number) => {
@@ -883,30 +881,22 @@ export const AiStudio: React.FC = () => {
 
   /* -------------------------------------------------------- 3 Studio Rails */
 
-  const activeTierMeta = useMemo(
-    () => INFERENCE_TIERS.find((t) => t.id === tier) ?? INFERENCE_TIERS[0],
-    [tier]
-  );
-
   const stage = (
     <div className="space-y-3">
       <Panel
-        title="پیش‌نمایش پرامپت"
-        subtitle={`${activeRecipe.label} · ساختار ${activeModelMeta.label} (${activeModelMeta.syntaxBadge})`}
+        title="پیش‌نمایش پرامپت آماده"
+        subtitle={`${activeRecipe.label} — آمادهٔ کپی و ارسال مستقیم به هوش مصنوعی`}
         actions={
           <div className="flex flex-wrap items-center gap-1.5">
-            <Badge tone="accent" className="font-numeric">
-              {faNum(compiledPrompt.length)} کاراکتر · ~{faNum(promptTokens)} توکن
-            </Badge>
             <CopyButton text={compiledPrompt} label="کپی پرامپت" compact />
             <DownloadButton
               compact
-              label=".md"
-              filename={`${activeRecipe.id}-${promptState.targetModel}.md`}
+              label="دانلود دستور"
+              filename={`${activeRecipe.id}-prompt.md`}
               onDownload={() =>
                 saveText(
                   compiledPrompt,
-                  `${activeRecipe.id}-${promptState.targetModel}.md`,
+                  `${activeRecipe.id}-prompt.md`,
                   "text/markdown;charset=utf-8"
                 )
               }
@@ -933,273 +923,45 @@ export const AiStudio: React.FC = () => {
             {compiledPrompt}
           </div>
         </div>
-
-        {/* Summary & Quick Live Inference Bar */}
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <Badge>{activeRecipe.label}</Badge>
-            <Badge tone="success">{activeModelMeta.syntaxBadge}</Badge>
-            <Badge>
-              {promptState.outputLevel === "production-tests" ? "کد + تست" : "معماری + کد"}
-            </Badge>
-            <Badge tone="neutral">{activeTierMeta.labelFa}</Badge>
-          </div>
-
-          <div className="flex items-center gap-1.5">
-            <motion.button
-              type="button"
-              whileHover={reduced ? undefined : { y: -1 }}
-              whileTap={reduced ? undefined : { scale: 0.97 }}
-              onClick={() => {
-                setKitTab("inference");
-                setKitOpen(true);
-              }}
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/14 bg-white/[0.03] px-2.5 text-[11px] font-medium text-zinc-200 transition-colors hover:border-white/25 hover:bg-white/[0.06] hover:text-white"
-            >
-              <Zap className="h-3.5 w-3.5 text-amber-300" />
-              <span>تنظیم موتور استنتاج</span>
-            </motion.button>
-
-            {inferRunning ? (
-              <button
-                type="button"
-                onClick={stopInference}
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-rose-400/50 bg-rose-500/20 px-3 text-[11px] font-bold text-rose-200 transition-colors hover:bg-rose-500/30"
-              >
-                <Square className="h-3 w-3 fill-current" />
-                <span>توقف اجرا</span>
-              </button>
-            ) : (
-              <motion.button
-                type="button"
-                whileHover={reduced ? undefined : { y: -1 }}
-                whileTap={reduced ? undefined : { scale: 0.97 }}
-                onClick={() => {
-                  void runLiveInference();
-                }}
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[color:var(--accent)] px-3 text-[11px] font-bold text-black shadow-[0_6px_20px_-8px_rgba(var(--accent-glow),0.8)] transition-all hover:brightness-110"
-              >
-                <Play className="h-3 w-3 fill-current" />
-                <span>تست زنده پرامپت</span>
-              </motion.button>
-            )}
-          </div>
-        </div>
-
-        {/* Collapsible Live Inference Output Panel */}
-        {(inferPanelOpen || inferOutput || inferError) && (
-          <div className="mt-3 overflow-hidden rounded-xl border border-white/[0.09] bg-[#07090F]">
-            <div className="flex items-center justify-between gap-2 border-b border-white/[0.07] px-3 py-2">
-              <div className="flex min-w-0 items-center gap-2">
-                <Sparkles className="h-3.5 w-3.5 shrink-0 text-[color:var(--accent)]" />
-                <span className="truncate text-[11px] font-bold text-zinc-200">
-                  خروجی استنتاج زنده ({activeTierMeta.labelFa})
-                </span>
-                {inferStatus && <Badge tone="accent">{inferStatus}</Badge>}
-                {inferMeta && (
-                  <Badge className="font-numeric">
-                    {faNum(inferMeta.elapsedMs)}ms · <bdi dir="ltr">{inferMeta.modelUsed}</bdi>
-                  </Badge>
-                )}
-              </div>
-              <div className="flex items-center gap-1.5">
-                {inferOutput && <CopyButton text={inferOutput} label="کپی خروجی" compact />}
-                <button
-                  type="button"
-                  onClick={() => setInferPanelOpen((v) => !v)}
-                  aria-expanded={inferPanelOpen}
-                  aria-label={
-                    inferPanelOpen ? "بستن پنل خروجی استنتاج" : "بازکردن پنل خروجی استنتاج"
-                  }
-                  className="flex h-7 w-7 items-center justify-center rounded-md border border-white/10 text-zinc-400 hover:text-white"
-                >
-                  {inferPanelOpen ? (
-                    <ChevronUp className="h-3.5 w-3.5" />
-                  ) : (
-                    <ChevronDown className="h-3.5 w-3.5" />
-                  )}
-                </button>
-              </div>
-            </div>
-
-            {inferPanelOpen && (
-              <div className="space-y-2 p-3">
-                {inferProgress !== null && (
-                  <div className="space-y-1">
-                    <div className="flex justify-between text-[10px] text-zinc-400">
-                      <span>دریافت وزن‌های ONNX از CDN</span>
-                      <span className="font-numeric">{faNum(inferProgress)}%</span>
-                    </div>
-                    <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
-                      <div
-                        className="h-full rounded-full bg-[color:var(--accent)] transition-all"
-                        style={{ width: `${inferProgress}%` }}
-                      />
-                    </div>
-                  </div>
-                )}
-
-                {inferError && (
-                  <div className="rounded-lg border border-rose-500/35 bg-rose-500/10 p-2.5 text-[11.5px] leading-relaxed text-rose-200">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5 font-bold">
-                        <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-                        <span>{inferError}</span>
-                      </div>
-                      {tier !== "offline" && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setTier("offline");
-                            void runLiveInference("offline");
-                          }}
-                          className="rounded-md border border-emerald-400/40 bg-emerald-400/15 px-2.5 py-1 text-[10.5px] font-bold text-emerald-200 hover:bg-emerald-400/25"
-                        >
-                          اجرا با موتور آفلاین
-                        </button>
-                      )}
-                    </div>
-                    {inferCorsHint && (
-                      <div className="mt-2 rounded-md border border-white/10 bg-black/50 p-2">
-                        <p className="mb-1 text-[10.5px] text-zinc-300">
-                          برای رفع خطای CORS در Ollama، سرور محلی را با دستور زیر اجرا کنید:
-                        </p>
-                        <div className="flex items-center justify-between gap-2">
-                          <code dir="ltr" className="truncate font-mono text-[10px] text-amber-200">
-                            {inferCorsHint}
-                          </code>
-                          <CopyButton text={inferCorsHint} label="کپی دستور" compact />
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {inferOutput ? (
-                  <div
-                    className="max-h-[260px] overflow-y-auto rounded-lg border border-white/[0.07] bg-[#05060A] p-3 text-[12.5px] leading-[1.85] text-zinc-100/95 studio-scroll"
-                    style={{ fontFamily: '"Vazirmatn", sans-serif' }}
-                  >
-                    <Markdown source={inferOutput} />
-                  </div>
-                ) : (
-                  !inferError && (
-                    <div className="flex items-center gap-2 py-4 text-[11.5px] text-zinc-400">
-                      <Spinner label={inferStatus || "در حال انتظار برای توکن…"} />
-                    </div>
-                  )
-                )}
-              </div>
-            )}
-          </div>
-        )}
       </Panel>
     </div>
   );
 
   const settings = (
     <Panel
-      title="تنظیمات معماری و مدل مقصد"
-      subtitle="ساختار پرامپت متناسب با دستورزبان بومی هر مدل تغییر می‌کند"
+      title="شرح نیاز اختصاصی پروژه شما"
+      subtitle="یک الگوی آماده را از پایین انتخاب کنید و نیاز خودتان را بنویسید"
       className="h-full rounded-[22px] border-white/[0.10] bg-gradient-to-b from-[#0E1019]/95 to-[#07080E]/95"
     >
-      <div className="space-y-3.5">
-        {/* Target AI Model Selector */}
+      <div className="space-y-3">
+        <div className="rounded-xl border border-[color:var(--accent)]/20 bg-[color:var(--accent)]/[0.05] px-3 py-2.5 text-[11px] leading-relaxed text-zinc-300">
+          الگوی فعال: <strong className="text-white">{activeRecipe.label}</strong> — پس از نوشتن
+          توضیح کوتاه، متن پرامپت به‌صورت خودکار به‌روز می‌شود تا مستقیم در هوش مصنوعی استفاده کنید.
+        </div>
+
         <div>
-          <span className="mb-1.5 block text-[11px] font-semibold text-zinc-200">مدل AI مقصد</span>
-          <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-            {TARGET_MODELS.map((m) => {
-              const active = promptState.targetModel === m.id;
-              return (
-                <button
-                  key={m.id}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => {
-                    soundEngine.playTick(1);
-                    setPromptState({ targetModel: m.id });
-                  }}
-                  className={cn(
-                    "flex items-center justify-between gap-2 rounded-xl border px-2.5 py-2 text-start transition-all duration-150",
-                    active
-                      ? "border-[color:var(--accent)]/60 bg-[color:var(--accent)]/12 text-white shadow-[0_6px_18px_-12px_rgba(var(--accent-glow),0.7)]"
-                      : "border-white/[0.09] bg-[#05060A] text-zinc-300 hover:border-white/25 hover:bg-white/[0.03] hover:text-white"
-                  )}
-                >
-                  <span className="min-w-0 truncate text-[11px] font-bold">{m.label}</span>
-                  <span
-                    dir="ltr"
-                    className={cn(
-                      "shrink-0 rounded px-1.5 py-0.5 font-mono text-[9.5px]",
-                      active
-                        ? "bg-[color:var(--accent)]/20 text-[color:var(--accent)]"
-                        : "bg-white/[0.06] text-zinc-300"
-                    )}
-                  >
-                    {m.syntaxBadge}
-                  </span>
-                </button>
-              );
-            })}
+          <div className="mb-1.5 flex items-center justify-between gap-2">
+            <label htmlFor="ai-custom-task" className="text-[11px] font-semibold text-zinc-200">
+              چه چیزی می‌خواهید بسازید؟
+            </label>
+            {promptState.customTask && (
+              <button
+                type="button"
+                onClick={() => setPromptState({ customTask: "" })}
+                className="text-[10.5px] font-medium text-zinc-400 hover:text-white"
+              >
+                پاک کردن
+              </button>
+            )}
           </div>
-          <p className="mt-1.5 text-[10.5px] leading-relaxed text-zinc-400">
-            {activeModelMeta.descFa}
-          </p>
-        </div>
-
-        {/* Output Level */}
-        <div>
-          <span className="mb-1.5 block text-[11px] font-semibold text-zinc-200">سطح خروجی</span>
-          <Segmented<OutputLevel>
-            className="w-full"
-            size="sm"
-            value={promptState.outputLevel}
-            onChange={(v) => setPromptState({ outputLevel: v })}
-            options={[
-              { value: "architecture-code", label: "معماری + کد کامل" },
-              { value: "production-tests", label: "کد تولیدی + تست واحد" },
-            ]}
-          />
-        </div>
-
-        {/* Custom Project Context */}
-        <div>
-          <label
-            htmlFor="ai-custom-task"
-            className="mb-1.5 block text-[11px] font-semibold text-zinc-200"
-          >
-            شرح نیاز اختصاصی پروژه شما
-          </label>
           <textarea
             id="ai-custom-task"
-            rows={2}
+            rows={7}
             value={promptState.customTask}
             onChange={(e) => setPromptState({ customTask: e.target.value })}
-            placeholder="مثلاً: کارت پرداخت شتاب با تشخیص بانک و جدول تراکنش‌های ریالی…"
-            className="w-full resize-y rounded-xl border border-white/[0.10] bg-[#05060A] p-2.5 text-[12px] leading-relaxed text-zinc-100 outline-none placeholder:text-zinc-500 focus:border-[color:var(--accent)]/60"
+            placeholder="مثلاً: کارت پرداخت شتاب با تشخیص خودکار بانک، جدول تراکنش‌های ریالی و حالت تیره می‌خواهم…"
+            className="w-full resize-none rounded-xl border border-white/[0.10] bg-[#05060A] p-3 text-[12px] leading-[1.85] text-zinc-100 outline-none placeholder:text-zinc-500 focus:border-[color:var(--accent)]/60"
             style={{ fontFamily: '"Vazirmatn", sans-serif' }}
-          />
-        </div>
-
-        {/* Real Engineering Toggles */}
-        <div className="space-y-1.5 border-t border-white/[0.08] pt-2.5">
-          <Toggle
-            label="فین‌تک ایران و شتاب"
-            hint="Luhn Mod-10، شبا ISO-7064 و تقویم جلالی"
-            checked={promptState.enforceIranFintech}
-            onChange={(v) => setPromptState({ enforceIranFintech: v })}
-          />
-          <Toggle
-            label="تضمین ۰ CLS تایپوگرافی"
-            hint="Vazirmatn + @font-face overrides و .font-numeric"
-            checked={promptState.enforceZeroCls}
-            onChange={(v) => setPromptState({ enforceZeroCls: v })}
-          />
-          <Toggle
-            label="پالت OLED #05060A"
-            hint="کنتراست OKLCH و ممنوعیت #000000 خالص"
-            checked={promptState.enforceOledSafe}
-            onChange={(v) => setPromptState({ enforceOledSafe: v })}
           />
         </div>
       </div>
@@ -1306,11 +1068,8 @@ export const AiStudio: React.FC = () => {
                       {recipe.subtitle}
                     </p>
 
-                    <div className="flex w-full items-center justify-between text-[9.5px] text-zinc-400">
-                      <span>{RECIPE_CATEGORY_LABELS[recipe.category]}</span>
-                      <bdi dir="ltr" className="font-mono text-[9px] text-zinc-400">
-                        {recipe.id}
-                      </bdi>
+                    <div className="text-[9.5px] text-zinc-400">
+                      {RECIPE_CATEGORY_LABELS[recipe.category]}
                     </div>
 
                     {active && (
@@ -1343,7 +1102,7 @@ export const AiStudio: React.FC = () => {
         <header
           onMouseEnter={() => setHeaderHover(true)}
           onMouseLeave={() => setHeaderHover(false)}
-          className="flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/[0.09] bg-gradient-to-l from-[#141022]/92 via-[#090B13]/92 to-[#0A0C14]/92 px-4 py-2.5 shadow-[0_12px_36px_-22px_rgba(232,179,58,0.4)] backdrop-blur-xl"
+          className="flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/[0.09] bg-gradient-to-l from-[#141022]/92 via-[#090B13]/92 to-[#0A0C14]/92 px-4 py-2.5 shadow-[0_12px_36px_-22px_rgba(201,164,92,0.4)] backdrop-blur-xl"
         >
           <div className="flex min-w-0 items-center gap-3">
             <AiNeuralLogo active={headerHover || inferRunning} />
@@ -1492,7 +1251,7 @@ export const AiStudio: React.FC = () => {
               transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
               className="flex max-h-[min(90dvh,820px)] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-emerald-400/30 bg-[#090B12] shadow-[0_32px_100px_-24px_rgba(0,0,0,0.96)] focus:outline-none"
             >
-              <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] bg-[radial-gradient(100%_150%_at_100%_0%,rgba(52,211,153,0.14),transparent_70%)] px-4 py-3.5">
+              <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] bg-[radial-gradient(100%_150%_at_100%_0%,rgba(95,168,130,0.14),transparent_70%)] px-4 py-3.5">
                 <div className="flex items-center gap-2.5">
                   <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-400/35 bg-emerald-400/12 text-emerald-300">
                     <Database className="h-4 w-4" />
@@ -1502,12 +1261,14 @@ export const AiStudio: React.FC = () => {
                       id="ai-dataset-modal-title"
                       className="text-[13.5px] font-bold text-zinc-100"
                     >
-                      دیتاست آموزشی (
-                      <span className="font-numeric">{faNum(dataset?.total ?? 48)}</span> جفت) و
-                      ارزیاب کیفیت
+                      مرورگر دیتاست آموزشی (
+                      <span className="font-numeric">
+                        {faNum(filteredPairs.length || dataset?.total || 48)}
+                      </span>{" "}
+                      جفت غیرتکراری)
                     </h2>
                     <p className="mt-0.5 text-[10.5px] text-zinc-400">
-                      استخراج‌شده از ۱۲ رجیستری تمیزشده · فرمت ChatML و قابل ممیزی لحظه‌ای
+                      نمونه‌های واقعی استخراج‌شده از مخازن متن‌باز با ساختار استاندارد ChatML
                     </p>
                   </div>
                 </div>
@@ -1545,61 +1306,6 @@ export const AiStudio: React.FC = () => {
                   </div>
                 ) : (
                   <div className="space-y-4">
-                    {/* Live Dataset Quality Validator */}
-                    {validationReport && (
-                      <div className="rounded-xl border border-white/[0.08] bg-[#05060A] p-3">
-                        <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-                          <div className="flex items-center gap-2">
-                            {validationReport.ok ? (
-                              <CheckCircle2 className="h-4 w-4 text-emerald-400" />
-                            ) : (
-                              <AlertTriangle className="h-4 w-4 text-amber-400" />
-                            )}
-                            <span className="text-[12px] font-bold text-zinc-100">
-                              ارزیاب کیفیت دیتاست
-                            </span>
-                            <Badge
-                              tone={validationReport.ok ? "success" : "warn"}
-                              className="font-numeric"
-                            >
-                              {validationReport.ok
-                                ? "تایید کامل"
-                                : `${faNum(validationReport.errors.length)} هشدار`}
-                            </Badge>
-                          </div>
-                          <span className="font-numeric text-[10.5px] text-zinc-400">
-                            {faNum(validationReport.uniqueComponents)} کامپوننت یکتا ·{" "}
-                            {faNum(validationReport.distinctRegistries)} رجیستری · سقف{" "}
-                            {faNum(validationReport.maxTokens)} توکن
-                          </span>
-                        </div>
-                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-5">
-                          {validationReport.checks.map((chk) => (
-                            <div
-                              key={chk.id}
-                              className={cn(
-                                "rounded-lg border p-2 text-[10.5px]",
-                                chk.pass
-                                  ? "border-emerald-500/25 bg-emerald-500/[0.05]"
-                                  : "border-rose-500/30 bg-rose-500/[0.08]"
-                              )}
-                            >
-                              <div className="flex items-center gap-1 font-bold text-zinc-200">
-                                <ShieldCheck
-                                  className={cn(
-                                    "h-3 w-3 shrink-0",
-                                    chk.pass ? "text-emerald-400" : "text-rose-400"
-                                  )}
-                                />
-                                <span className="truncate">{chk.label}</span>
-                              </div>
-                              <div className="mt-1 text-[10px] text-zinc-400">{chk.detail}</div>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
                     {/* Filter Bar */}
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="w-full sm:w-64">
@@ -1798,7 +1504,7 @@ export const AiStudio: React.FC = () => {
               transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
               className="flex max-h-[min(90dvh,840px)] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-amber-400/30 bg-[#090B12] shadow-[0_32px_100px_-24px_rgba(0,0,0,0.96)] focus:outline-none"
             >
-              <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] bg-[radial-gradient(100%_150%_at_100%_0%,rgba(232,179,58,0.14),transparent_70%)] px-4 py-3.5">
+              <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] bg-[radial-gradient(100%_150%_at_100%_0%,rgba(201,164,92,0.14),transparent_70%)] px-4 py-3.5">
                 <div className="flex items-center gap-2.5">
                   <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-amber-400/35 bg-amber-400/12 text-amber-300">
                     <FlaskConical className="h-4 w-4" />

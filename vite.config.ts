@@ -86,9 +86,6 @@ export default defineConfig({
           if (id.includes("src/data/skillsManifest")) {
             return "data-skills";
           }
-          if (id.includes("src/data/registryFiles") || id.includes("src/data/registriesManifest")) {
-            return "data-registries";
-          }
           return undefined;
         },
       },

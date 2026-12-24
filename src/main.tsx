@@ -1,7 +1,10 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
+import { applyDevicePerfTier, startAdaptivePreload } from "./lib/adaptivePreloader";
 import "./index.css";
+
+applyDevicePerfTier();
 
 const boot = document.getElementById("boot");
 if (boot) {
@@ -10,9 +13,13 @@ if (boot) {
 }
 
 const container = document.getElementById("root");
-if (container)
+if (container) {
   ReactDOM.createRoot(container).render(
     <React.StrictMode>
       <App />
     </React.StrictMode>
   );
+  window.requestAnimationFrame(() => {
+    startAdaptivePreload();
+  });
+}
